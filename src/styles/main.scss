@@ -219,7 +219,8 @@ pre[class*="language-"] {
 }
 
 // Image captions
-img + em {
+img + em,
+.post-hero figcaption {
   display: block;
   font-size: var(--font-small);
   color: var(--gray-5);
@@ -363,7 +364,8 @@ footer {
   }
 }
 
-.post-content {
+.post-content,
+.post-hero {
   img {
     max-width: 100%;
     border-radius: 2px;
@@ -374,7 +376,13 @@ footer {
     height: auto;
     width: 100%;
   }
+}
 
+.post-hero {
+  margin: 0 0 calc($base-unit * 2);
+}
+
+.post-content {
   // markdown-it-anchor adds an anchor link to headings.
   :is(h2, h3, h4, h5, h6) > a {
     color: inherit;

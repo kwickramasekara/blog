@@ -2,7 +2,6 @@
 title: The frequent visitors of my backyard
 date: 2024-07-21T18:30:00.000Z
 tags: photography
-shareCardImage: https://res.cloudinary.com/ylsrp85w/image/upload/v1795829120/blog/4d43115c-64e1-4d90-8522-9952f806beea.jpg
 ---
 
 As a hobbyist photographer, there’s nothing quite like the thrill of capturing the beauty of nature right in my own backyard. Over the past few months, I've been lucky to have some frequent visitors that have become the stars of my photography sessions. From cottontail rabbits and northern cardinals to mourning doves, each of these creatures has brought a unique touch of wildlife wonder.

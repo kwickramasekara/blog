@@ -4,7 +4,6 @@ date: 2026-11-15T14:12:00.000-06:00
 tags: technology
 shareCardImage: https://res.cloudinary.com/ylsrp85w/image/upload/v1795829169/blog/d4946e6c-d3c5-4cbc-b21d-21c347992708.png
 ---
-![](https://res.cloudinary.com/ylsrp85w/image/upload/v1795829169/blog/d4946e6c-d3c5-4cbc-b21d-21c347992708.png)
 
 ## Why I built a dictation app
 

@@ -20,6 +20,15 @@
     </div>
   </section>
 
+  {% if shareCardImage %}
+  <figure class="post-hero">
+    <img src="{{ shareCardImage }}" alt="{{ title }}" />
+    {% if shareCardImageTitle %}
+    <figcaption>{{ shareCardImageTitle }}</figcaption>
+    {% endif %}
+  </figure>
+  {% endif %}
+
   <section class="post-content">
     {{ content | safe }}
   </section>

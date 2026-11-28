@@ -3,9 +3,8 @@ title: Solar Eclipse 2024
 date: 2024-04-08T23:12:00.000Z
 tags: photography
 shareCardImage: https://res.cloudinary.com/ylsrp85w/image/upload/v1795829116/blog/3f2891ca-caf2-45ed-8481-3cbde77e8213.jpg
+shareCardImageTitle: Totality during solar eclipse of 2024
 ---
-
-![Totality during solar eclipse of 2024](https://res.cloudinary.com/ylsrp85w/image/upload/v1795829116/blog/3f2891ca-caf2-45ed-8481-3cbde77e8213.jpg)
 
 It was truly incredible to witness the solar eclipse right from the convenience of my own backyard. An opportunity just 0.5% of the world's population get to experience since the path of totality is very narrow. Although, to be honest, I was not very keen on shooting the eclipse that day as the weather called for possible rain and cloud cover. Plus, I live slightly outside the path of totality based on what I found online. But, I took my camera out just for fun to see what I can capture. As the forecast predicted, there was heavy cloud cover prior to the eclipse as you can see from the picture below.
 

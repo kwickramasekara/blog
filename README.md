@@ -42,7 +42,7 @@ Include captions for all images as a general rule of thumb. Some images maybe us
 **Style:**
 This is styled to look like the emphasis text appears right below the image with a smaller font size and muted color.
 
-**Note:** Image elements get enhanced with lazy loading, `width`/`height`, and an inline blurred placeholder during markdown-to-HTML compilation. See `.eleventy.js` and `images.js` for more details.
+**Note:** Content image elements get enhanced with lazy loading, `width`/`height`, and an inline blurred placeholder during the HTML build. Hero images get the same treatment but load eagerly with `fetchpriority="high"`. See `.eleventy.js` and `images.js` for more details.
 
 #### Image hosting
 
@@ -50,7 +50,8 @@ Images are hosted on [Cloudinary](https://cloudinary.com/) and managed through D
 
 - The cloud name and API key are public and live in `admin/config.yml`. The API secret must stay in `.env`/`.env.local` and must never be committed or exposed in the browser.
 - `CLOUDINARY_UPLOAD_PRESET` is only needed for direct unsigned uploads. Decap's Cloudinary media library authenticates with the Cloudinary login instead of an upload preset.
-- Content stores canonical, transformation-free Cloudinary URLs. The build applies the display transformation (`c_limit,w_1280,h_1280/f_auto/q_auto`), the share-card transformation (`c_limit,w_640,h_640/f_auto/q_auto`), and the author image transformation (`c_limit,w_240,h_240/f_auto/q_auto`). Crops or other transforms applied inside the Cloudinary media library are therefore not preserved in the stored URL; use the media library for asset selection, not for per-post transforms.
+- Content stores canonical, transformation-free Cloudinary URLs. The build applies the display transformation (`c_limit,w_1280,h_1280/f_auto/q_auto`) to body and hero images, the share-card transformation (`c_fill,g_auto,w_1200,h_630/f_auto/q_auto`) to social images, and the author image transformation (`c_limit,w_240,h_240/f_auto/q_auto`). Crops or other transforms applied inside the Cloudinary media library are therefore not preserved in the stored URL; use the media library for asset selection, not for per-post transforms.
+- A post's `shareCardImage` is used as the hero image and the 1200×630 social share card. `shareCardImageTitle` optionally supplies the hero caption, and `site.defaultShareCardImage` is the fallback for posts without a cover image.
 - Metadata and 24 px blurred JPEG LQIPs are fetched at build time with `fl_getinfo` and Cloudinary transformations, then cached indefinitely by `@11ty/eleventy-fetch` in `node_modules/.cache/images`.
 - The Cloudinary Free plan allows 10 MB or 25 MP per image and 25 monthly credits. Images that exceed those limits must be downscaled before upload.
 

@@ -34,11 +34,17 @@ collections:
           - { label: "Photography", value: "photography" }
           - { label: "Technology", value: "technology" }
           - { label: "Travel", value: "travel" }
-      - {
-          label: "Share card image",
-          name: "shareCardImage",
-          widget: "string",
-          required: false,
-          hint: "Select a Cloudinary image. It is delivered with c_limit,w_640,h_640/f_auto/q_auto at build time.",
-        }
+      - label: "Cover image"
+        name: "shareCardImage"
+        widget: "image"
+        required: false
+        choose_url: false
+        media_library:
+          allow_multiple: false
+        hint: "Upload or select a Cloudinary image. It is used as the post hero and delivered as a 1200×630 share card at build time."
+      - label: "Cover image title"
+        name: "shareCardImageTitle"
+        widget: "string"
+        required: false
+        hint: "Optional caption shown under the hero image."
       - { label: "Body", name: "body", widget: "markdown" }
