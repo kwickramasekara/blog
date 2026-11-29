@@ -14,6 +14,34 @@
       CMS.registerRemarkPlugin({
         settings: { bullet: "-", emphasis: "_", rule: "-" },
       }); // use same config as Prettier for Decap CMS editor
+
+      const PostPreview = ({ entry, widgetFor, getAsset }) => {
+        const title = entry.getIn(["data", "title"]);
+        const cover = entry.getIn(["data", "shareCardImage"]);
+        const coverImage = cover && cover.get ? cover.get("image") : cover;
+        const coverTitle = cover && cover.get ? cover.get("title") : null;
+        const coverImageSrc = coverImage ? getAsset(coverImage) : null;
+
+        return h(
+          "div",
+          {},
+          h("h1", {}, title),
+          coverImageSrc
+            ? h(
+                "figure",
+                { className: "post-hero" },
+                h("img", {
+                  src: coverImageSrc.toString(),
+                  alt: coverTitle || title,
+                }),
+                coverTitle ? h("figcaption", {}, coverTitle) : null
+              )
+            : null,
+          h("div", { className: "post-content" }, widgetFor("body"))
+        );
+      };
+
+      CMS.registerPreviewTemplate("posts", PostPreview);
     </script>
   </body>
   <link rel="stylesheet" href="/admin/dark-mode.css" />
