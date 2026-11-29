@@ -2,7 +2,6 @@
 title: iPhone 14 Pro camera performance
 date: 2023-01-09T06:59:22.587Z
 tags: technology
-shareCardImage: https://res.cloudinary.com/ylsrp85w/image/upload/v1795829149/blog/910f864a-15dc-49d8-b0f3-2734bf115678.jpg
 ---
 
 In the past, I have always chosen to go with Apple's budget line of phones like the XR and 12 mini because I did not feel like the bump in price would yield significantly better photos. When it comes to cameras, it mostly boils down to physics - bigger sensors and lenses allow them to capture more light which results in better photos overall. In 2022, Apple added a bigger sensor to its Pro lineup. Also, they bumped its resolution from 12 to 48 megapixels. With these updates, I knew my best choice this time is the Pro model. Fast forward to today, I have taken it on a couple of trips and had ample time to play around. So, below are some of my observations and thoughts about everything on the 14 Pro camera.

@@ -100,12 +100,21 @@ module.exports = function (eleventyConfig) {
   eleventyConfig.addTransform("transformImages", async (content, outPath) => {
     if (outPath && outPath.endsWith(".html")) {
       let { document } = parseHTML(content);
-      const images = [...document.querySelectorAll(".post-content img")];
+      const images = [
+        ...document.querySelectorAll(".post-content img, .post-hero img"),
+      ];
 
-      // Create an array of promises for each image processing task
+      // Decorate each image with dimensions, LQIP, and loading hints.
       const imagePromises = images.map(async (img) => {
         const src = img.getAttribute("src") || "";
+        const isHero = Boolean(img.closest(".post-hero"));
         const metadata = await getImageMetadata(src);
+
+        if (isHero) {
+          img.setAttribute("loading", "eager");
+          img.setAttribute("decoding", "async");
+          img.setAttribute("fetchpriority", "high");
+        }
 
         if (metadata && metadata.lqip && metadata.width && metadata.height) {
           const lqipFormat = (
@@ -114,8 +123,10 @@ module.exports = function (eleventyConfig) {
             "jpeg"
           ).toLowerCase();
 
-          img.setAttribute("loading", "lazy");
-          img.setAttribute("decoding", "async");
+          if (!isHero) {
+            img.setAttribute("loading", "lazy");
+            img.setAttribute("decoding", "async");
+          }
           img.setAttribute("class", "with-placeholder");
           img.setAttribute("width", metadata.width);
           img.setAttribute("height", metadata.height);

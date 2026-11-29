@@ -2,7 +2,9 @@
 title: Photography gear I use for landscapes
 date: 2018-08-10T23:44:05.1Z
 tags: photography
-shareCardImage: https://res.cloudinary.com/ylsrp85w/image/upload/v1795829143/blog/73cffde6-826b-4319-82a1-a808c89eda79.jpg
+shareCardImage:
+  image: https://res.cloudinary.com/ylsrp85w/image/upload/v1795829143/blog/73cffde6-826b-4319-82a1-a808c89eda79.jpg
+  title: Canon 6D
 ---
 
 > **Note:** Content of this post is outdated as I have switched to a mirrorless setup with Canon R and M5. A new post will soon follow with details.
@@ -19,8 +21,6 @@ Contrary to popular belief, you don't really need high-end, pricey gear to creat
 ## Camera bodies
 
 **[Canon 6D](https://amzn.to/2JsL2OK)**
-
-![Canon 6D](https://res.cloudinary.com/ylsrp85w/image/upload/v1795829143/blog/73cffde6-826b-4319-82a1-a808c89eda79.jpg)
 
 This is my main camera which I use heavily during trips and such. It is actually my first full frame camera and I was really happy after upgrading from a quite old Canon Rebel XS mainly due to the amount of detail it collects. This helps me immensly during post processing to bring out details in shadows. The sensor on 6D is also known to be really good with low light so you can bump up the ISO without worrying much about noise in images. For anyone interested in picking up an entry level full frame camera I would highly recommend it.
 

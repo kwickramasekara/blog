@@ -1,7 +1,7 @@
 {% extends "./base.njk" %}
 
 {% block headMetaDescription %}
-<meta name="description" content="{{ (content | metaDescription) or (site.description) }}" />
+<meta name="description" content="{{ metaDescription or (content | metaDescription) or (site.description) }}" />
 {% endblock %}
 
 {% block headLink %}
@@ -19,6 +19,18 @@
       ><a class="tag" href="/tags/{{ tags[1] }}">{{ tags[1] }}</a>
     </div>
   </section>
+
+  {% if shareCardImage and shareCardImage.image %}
+  <figure class="post-hero">
+    <img
+      src="{{ shareCardImage.image }}"
+      alt="{{ shareCardImage.title or title }}"
+    />
+    {% if shareCardImage.title %}
+    <figcaption>{{ shareCardImage.title }}</figcaption>
+    {% endif %}
+  </figure>
+  {% endif %}
 
   <section class="post-content">
     {{ content | safe }}
