@@ -42,6 +42,8 @@ Include captions for all images as a general rule of thumb. Some images maybe us
 **Style:**
 This is styled to look like the emphasis text appears right below the image with a smaller font size and muted color.
 
+**Note:** In the Decap image block, use **Title** for the image description. It is written as both the Markdown alt text and title; there is no separate alt field. The visible caption remains the `_caption_` text after the image.
+
 **Note:** Content image elements get enhanced with lazy loading, `width`/`height`, and an inline blurred placeholder during the HTML build. Hero images get the same treatment but load eagerly with `fetchpriority="high"`. See `.eleventy.js` and `images.js` for more details.
 
 #### Image hosting
