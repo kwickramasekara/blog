@@ -2,8 +2,9 @@
 title: Road tripping through California and Nevada
 date: 2020-03-10T19:21:00.000Z
 tags: travel
-shareCardImage: https://res.cloudinary.com/ylsrp85w/image/upload/v1795829103/blog/1834132b-f7ab-47b7-9d6e-5aa5f3b02c08.jpg
-shareCardImageTitle: Valley of fire state park during sunset
+shareCardImage:
+  image: https://res.cloudinary.com/ylsrp85w/image/upload/v1795829103/blog/1834132b-f7ab-47b7-9d6e-5aa5f3b02c08.jpg
+  title: Valley of fire state park during sunset
 ---
 
 Just got back from an incredible road trip through California and Nevada, and I had to share the experience with you all. The timing was eerily perfect, as the world seemed to change right after I returned home.

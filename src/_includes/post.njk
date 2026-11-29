@@ -20,11 +20,14 @@
     </div>
   </section>
 
-  {% if shareCardImage %}
+  {% if shareCardImage and shareCardImage.image %}
   <figure class="post-hero">
-    <img src="{{ shareCardImage }}" alt="{{ title }}" />
-    {% if shareCardImageTitle %}
-    <figcaption>{{ shareCardImageTitle }}</figcaption>
+    <img
+      src="{{ shareCardImage.image }}"
+      alt="{{ shareCardImage.alt or title }}"
+    />
+    {% if shareCardImage.title %}
+    <figcaption>{{ shareCardImage.title }}</figcaption>
     {% endif %}
   </figure>
   {% endif %}

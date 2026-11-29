@@ -1,9 +1,11 @@
+{% set coverImage = shareCardImage.image if shareCardImage else null %}
+{% set coverImageAlt = shareCardImage.alt if shareCardImage else null %}
 {% set shareCardImageWidth = 1200 %}
 {% set shareCardImageHeight = 630 %}
-{% set shareCardImageURL = (shareCardImage or site.defaultShareCardImage) | cloudinary('c_fill,g_auto,w_' ~ shareCardImageWidth ~ ',h_' ~ shareCardImageHeight ~ '/f_auto/q_auto') %}
+{% set shareCardImageURL = (coverImage or site.defaultShareCardImage) | cloudinary('c_fill,g_auto,w_' ~ shareCardImageWidth ~ ',h_' ~ shareCardImageHeight ~ '/f_auto/q_auto') %}
 {% set socialTitle = (title or site.title) ~ " - " ~ site.author %}
 {% set socialDescription = metaDescription or (content | metaDescription) or site.description %}
-{% set socialImageAlt = title or site.title %}
+{% set socialImageAlt = coverImageAlt or title or site.title %}
 {% set ogType = "article" if layout == "post" else "website" %}
 
 <!-- Facebook Meta Tags -->

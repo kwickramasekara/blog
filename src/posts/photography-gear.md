@@ -2,8 +2,9 @@
 title: Photography gear I use for landscapes
 date: 2018-08-10T23:44:05.1Z
 tags: photography
-shareCardImage: https://res.cloudinary.com/ylsrp85w/image/upload/v1795829143/blog/73cffde6-826b-4319-82a1-a808c89eda79.jpg
-shareCardImageTitle: Canon 6D
+shareCardImage:
+  image: https://res.cloudinary.com/ylsrp85w/image/upload/v1795829143/blog/73cffde6-826b-4319-82a1-a808c89eda79.jpg
+  title: Canon 6D
 ---
 
 > **Note:** Content of this post is outdated as I have switched to a mirrorless setup with Canon R and M5. A new post will soon follow with details.
