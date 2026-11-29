@@ -24,7 +24,7 @@
   <figure class="post-hero">
     <img
       src="{{ shareCardImage.image }}"
-      alt="{{ shareCardImage.alt or title }}"
+      alt="{{ shareCardImage.title or title }}"
     />
     {% if shareCardImage.title %}
     <figcaption>{{ shareCardImage.title }}</figcaption>

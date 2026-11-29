@@ -47,14 +47,9 @@ collections:
             choose_url: false
             media_library:
               allow_multiple: false
-          - label: "Alt text"
-            name: "alt"
-            widget: "string"
-            required: false
-            hint: "Falls back to the post title when empty."
           - label: "Title"
             name: "title"
             widget: "string"
             required: false
-            hint: "Optional caption shown under the hero image."
+            hint: "Optional caption shown under the hero image. Also used as the image alt text."
       - { label: "Body", name: "body", widget: "markdown" }
