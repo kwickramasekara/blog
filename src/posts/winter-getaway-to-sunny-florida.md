@@ -12,9 +12,9 @@ In early December, I traded 35°F in Dallas for 80°F in Florida, and it immedia
 
 Everglades National Park is huge and wild, and it absolutely delivers on the “Florida swamp” feel. I saw plenty of alligators, but after the first wave of excitement, it started to feel a bit repetitive. The real standout for me was seeing manatees for the first time, which felt genuinely special.
 
-![](https://res.cloudinary.com/ylsrp85w/image/upload/v1795829140/blog/66574709-5e68-4400-a18c-8346095a2798.heic)
+![](https://res.cloudinary.com/ylsrp85w/image/upload/v1795829140/blog/66574709-5e68-4400-a18c-8346095a2798.heic "Nothing says Florida quite like an alligator")
 
-_Nothing says Florida quite like an alligator_
+
 
 ## Biscayne: beautiful, but mostly underwater
 
