@@ -43,7 +43,9 @@ img {
   max-width: 100%;
 }
 
-img + em {
+img + em,
+.post-content figcaption,
+.post-hero figcaption {
   display: block;
   font-size: 0.875rem;
   font-style: unset;
@@ -52,7 +54,9 @@ img + em {
   text-align: center;
 }
 
-img + em > a {
+img + em > a,
+.post-content figcaption > a,
+.post-hero figcaption > a {
   color: var(--gray-5);
 }
 
@@ -169,17 +173,13 @@ th {
   margin: 0 0 2rem;
 }
 
-.post-hero img {
+.post-hero img,
+.post-content img {
   border-radius: 2px;
 }
 
-.post-hero figcaption {
-  display: block;
-  font-size: 0.875rem;
-  font-style: unset;
-  line-height: 2;
-  color: var(--gray-5);
-  text-align: center;
+.post-content figure {
+  margin: 0 0 1rem;
 }
 
 /* Dark mode */
