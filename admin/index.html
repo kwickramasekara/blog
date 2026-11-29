@@ -15,6 +15,55 @@
         settings: { bullet: "-", emphasis: "_", rule: "-" },
       }); // use same config as Prettier for Decap CMS editor
 
+      // Match the published image layout: the Markdown title is the caption.
+      CMS.registerEditorComponent({
+        id: "image",
+        label: "Image",
+        fields: [
+          {
+            label: "Image",
+            name: "image",
+            widget: "image",
+            media_library: { allow_multiple: false },
+          },
+          {
+            label: "Alt Text",
+            name: "alt",
+            hint: "Describe the image for screen readers.",
+          },
+          {
+            label: "Title",
+            name: "title",
+            hint: "Shown under the image as the caption.",
+          },
+        ],
+        pattern: /^!\[([^\]]*)\]\((.*?)(\s"([^"]*)")?\)/,
+        fromBlock: (match) =>
+          match && {
+            image: match[2],
+            alt: match[1],
+            title: match[4],
+          },
+        toBlock: ({ alt, image, title }) => {
+          const caption = title?.trim();
+          return `![${alt || ""}](${image || ""}${
+            caption ? ` "${caption.replace(/"/g, '\\"')}"` : ""
+          })`;
+        },
+        toPreview: ({ alt, image, title }, getAsset, fields) => {
+          const imageField = fields?.find(
+            (field) => field.get("widget") === "image"
+          );
+          const src = getAsset(image, imageField);
+          const caption = title?.trim();
+          const img = h("img", { src: src || "", alt: alt || "" });
+
+          return caption
+            ? h("figure", {}, img, h("figcaption", {}, caption))
+            : img;
+        },
+      });
+
       const PostPreview = ({ entry, widgetFor, getAsset }) => {
         const title = entry.getIn(["data", "title"]);
         const cover = entry.getIn(["data", "shareCardImage"]);

@@ -103,6 +103,9 @@ module.exports = function (eleventyConfig) {
       const images = [
         ...document.querySelectorAll(".post-content img, .post-hero img"),
       ];
+      const contentImages = [
+        ...document.querySelectorAll(".post-content img"),
+      ];
 
       // Decorate each image with dimensions, LQIP, and loading hints.
       const imagePromises = images.map(async (img) => {
@@ -147,6 +150,47 @@ module.exports = function (eleventyConfig) {
 
       // Wait for all image processing tasks to complete
       await Promise.all(imagePromises);
+
+      // Turn body images with a Markdown title into the same
+      // image-plus-caption layout used by the post hero.
+      contentImages.forEach((img) => {
+        const caption = img.getAttribute("title")?.trim();
+
+        if (!caption || img.closest("figure")) {
+          return;
+        }
+
+        const paragraph = img.closest("p");
+        const link =
+          img.parentElement?.tagName === "A" ? img.parentElement : null;
+        const imageContainer =
+          link && link.childNodes.length === 1 ? link : img;
+        const isStandaloneParagraph =
+          paragraph &&
+          [...paragraph.childNodes].every(
+            (node) =>
+              node === imageContainer ||
+              (node.nodeType === 3 && !node.textContent.trim()),
+          );
+
+        // Only standalone images can become valid figures.
+        if (paragraph && !isStandaloneParagraph) {
+          return;
+        }
+
+        const figure = document.createElement("figure");
+        const figcaption = document.createElement("figcaption");
+
+        img.removeAttribute("title");
+        figcaption.textContent = caption;
+        imageContainer.replaceWith(figure);
+        figure.appendChild(imageContainer);
+        figure.appendChild(figcaption);
+
+        if (isStandaloneParagraph) {
+          paragraph.replaceWith(figure);
+        }
+      });
 
       // Return the modified HTML content
       return `${document.documentElement.outerHTML}`;

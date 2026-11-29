@@ -31,16 +31,18 @@ With the idea of keeping the markdown syntax of blog posts highly compatible and
 
 ### Images
 
-Include captions for all images as a general rule of thumb. Some images maybe used as props and those can be left alone.
+Include captions for all images as a general rule of thumb. Some images may be used as props and those can be left alone.
 
 **Markdown:**
-`![image-alt](image-url)_image-caption_`
+`![image-alt](image-url "image-caption")`
 
 **Compiled HTML:**
-`<img src="img-url" alt="img-alt"><em>image-caption</em>`
+`<figure><img src="img-url" alt="img-alt"><figcaption>image-caption</figcaption></figure>`
 
 **Style:**
-This is styled to look like the emphasis text appears right below the image with a smaller font size and muted color.
+The caption is rendered underneath the image with the same style as the hero image caption. During the HTML build, any standalone body image with a Markdown title is wrapped in a `<figure>` and the title becomes its `<figcaption>`.
+
+**Note:** In the Decap image block, use **Title** for the image caption. It is rendered underneath the image at build time and in the rich-text editor preview.
 
 **Note:** Content image elements get enhanced with lazy loading, `width`/`height`, and an inline blurred placeholder during the HTML build. Hero images get the same treatment but load eagerly with `fetchpriority="high"`. See `.eleventy.js` and `images.js` for more details.
 
@@ -59,39 +61,36 @@ Images are hosted on [Cloudinary](https://cloudinary.com/) and managed through D
 
 The existing Uploadcare images were migrated with `npm run migrate:images`. The script audits every Uploadcare URL referenced in `src/`, resizes originals that exceed Cloudinary's size/MP limits at JPEG quality 90, uploads them to `blog/<uploadcare-uuid>`, writes `migration-map.json`, rewrites `src/`, and verifies the Cloudinary assets. It is idempotent, skips assets already recorded in the map, and never deletes anything from Uploadcare. Use `npm run migrate:images -- --dry-run` to audit without uploading or rewriting.
 
-Four originals needed downscaling. Where those images have a “High Resolution” link, it points to the downscaled version. Uploadcare support remains in `images.js` as a fallback until the migration is fully verified; it can be removed after that.
+Four originals needed downscaling before upload. Uploadcare support remains in `images.js` as a fallback until the migration is fully verified; it can be removed after that.
 
 #### Image attributions
 
-Proper attribution for image sources are required. Add a link to source within image caption that reads as follows:
-`Image caption (Source)`
+Proper attribution for image sources is required. Include the source as plain text in the caption. Do not add links to image captions.
 
 **Example:**
+`![image-alt](image-url "Figure 1. Source: PAI")`
+
+**Example post:**
 [What they don't teach you in school](https://blog.keithw.me/what-they-dont-teach-you-in-school/#credit-score)
-
-#### High resolution image
-
-Sometimes you want to link to a high resolution image. Follow the same pattern/format for adding links:
-`Image caption (High Resolution)`
-
-A few migrated images were larger than Cloudinary's 10 MB/25 MP Free-plan limits, so their high-resolution link points to the downscaled source.
-
-**Example:**
-[Always shoot RAW](https://blog.keithw.me/always-shoot-raw/)
 
 ### YouTube videos
 
+Use the video thumbnail as the image and the video title as the caption. Captions are text-only, so put the link to the video in the body text near the image.
+
 **Markdown:**
-`![image-alt](youtube-thumbnail-url)_image-caption ([YouTube](youtube-url))_`
+`![image-alt](youtube-thumbnail-url "image-caption")`
+
+**Body link:**
+`The [video above](youtube-url) will go over...`
 
 **Compiled HTML:**
-`<img src="img-url" alt="img-alt"><em>image-caption (<a href="youtube-url">YouTube</a>)</em>`
+`<figure><img src="img-url" alt="img-alt"><figcaption>image-caption</figcaption></figure>`
 
 **Style:**
-Same as image captions above, this will use video thumbnail as the image and image caption will contain the link to the video.
+Same as image captions above, using the video thumbnail as the image and the video title as the caption.
 
 **Note:**
 To get the high-res thumbnail of a YouTube video, visit `http://img.youtube.com/vi/<video-id>/maxresdefault.jpg`. Remember to replace `video-id` with the id of the video.
 
 **Example:**
-[How to get free grocery delivery](https://blog.keithw.me/how-to-get-free-grocery-delivery/)
+[Free materials for part 107 exam](https://blog.keithw.me/part-107-exam/)
