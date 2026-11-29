@@ -47,7 +47,7 @@ img + em {
   display: block;
   font-size: 0.875rem;
   font-style: unset;
-  line-height: 0.875rem;
+  line-height: 2;
   color: var(--gray-5);
 }
 
@@ -176,7 +176,7 @@ th {
   display: block;
   font-size: 0.875rem;
   font-style: unset;
-  line-height: 0.875rem;
+  line-height: 2;
   color: var(--gray-5);
 }
 
