@@ -14,53 +14,6 @@
       CMS.registerRemarkPlugin({
         settings: { bullet: "-", emphasis: "_", rule: "-" },
       }); // use same config as Prettier for Decap CMS editor
-
-      // Override the built-in image block: the title doubles as the alt text.
-      CMS.registerEditorComponent({
-        id: "image",
-        label: "Image",
-        fields: [
-          {
-            label: "Image",
-            name: "image",
-            widget: "image",
-            media_library: { allow_multiple: false },
-          },
-          {
-            label: "Title",
-            name: "title",
-            widget: "string",
-            required: false,
-          },
-        ],
-        pattern: /^!\[([^\]]*)\]\((.*?)(\s"([^"]*)")?\)/,
-        fromBlock: function (match) {
-          return (
-            match && {
-              image: match[2],
-              title: match[4] || match[1],
-            }
-          );
-        },
-        toBlock: function ({ image, title }) {
-          const titleAttribute = title
-            ? ` "${title.replace(/"/g, '\\"')}"`
-            : "";
-          return `![${title || ""}](${image || ""}${titleAttribute})`;
-        },
-        toPreview: function ({ image, title }, getAsset, fields) {
-          const imageField = fields?.find(
-            (field) => field.get("widget") === "image",
-          );
-          const src = getAsset(image, imageField);
-
-          return h("img", {
-            src: src || "",
-            alt: title || "",
-            title: title || "",
-          });
-        },
-      });
     </script>
   </body>
   <link rel="stylesheet" href="/admin/dark-mode.css" />
