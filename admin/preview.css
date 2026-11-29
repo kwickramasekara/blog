@@ -49,6 +49,7 @@ img + em {
   font-style: unset;
   line-height: 2;
   color: var(--gray-5);
+  text-align: center;
 }
 
 img + em > a {
@@ -178,6 +179,7 @@ th {
   font-style: unset;
   line-height: 2;
   color: var(--gray-5);
+  text-align: center;
 }
 
 /* Dark mode */
