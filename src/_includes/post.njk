@@ -1,7 +1,7 @@
 {% extends "./base.njk" %}
 
 {% block headMetaDescription %}
-<meta name="description" content="{{ (content | metaDescription) or (site.description) }}" />
+<meta name="description" content="{{ metaDescription or (content | metaDescription) or (site.description) }}" />
 {% endblock %}
 
 {% block headLink %}
