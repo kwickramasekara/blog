@@ -4,6 +4,7 @@ date: 2025-12-12T18:51:00.000-06:00
 tags: travel
 shareCardImage:
   image: https://res.cloudinary.com/ylsrp85w/image/upload/v1795829158/blog/a2bf1b3a-23a0-4904-b25f-fcc618c36328.heic
+  title: Sea plane shadow over Florida turquoise waters
 ---
 In early December, I traded 35°F in Dallas for 80°F in Florida, and it immediately made the snowbird lifestyle make sense. The goal was simple: cover all three of Florida’s national parks in one trip, which is surprisingly doable since they’re clustered close together in the south.
 
