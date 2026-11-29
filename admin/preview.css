@@ -164,16 +164,20 @@ th {
   text-align: center;
 }
 
-/* 
- * Removes the metadata (frontmatter) from preview 
- * Note: These selectors arent perfect and could hide other content inadvertedly
- */
-.frame-content > div > div > div:not(div:has(p)) {
-  display: none;
+.post-hero {
+  margin: 0 0 2rem;
 }
 
-.frame-content > div > div > div:has(h1) {
-  display: block !important;
+.post-hero img {
+  border-radius: 2px;
+}
+
+.post-hero figcaption {
+  display: block;
+  font-size: 0.875rem;
+  font-style: unset;
+  line-height: 0.875rem;
+  color: var(--gray-5);
 }
 
 /* Dark mode */
