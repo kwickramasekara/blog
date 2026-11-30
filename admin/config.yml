@@ -31,23 +31,18 @@ collections:
           - { label: "Photography", value: "photography" }
           - { label: "Technology", value: "technology" }
           - { label: "Travel", value: "travel" }
+      # Keep top-level: Decap uses top-level image fields for grid thumbnails.
       - label: "Cover image"
-        name: "shareCardImage"
-        widget: "object"
+        name: "cover"
+        widget: "image"
         required: false
-        collapsed: false
-        hint: "Used as the post hero and the 1200×630 social share card."
-        fields:
-          - label: "Image"
-            name: "image"
-            widget: "image"
-            required: false
-            choose_url: false
-            media_library:
-              allow_multiple: false
-          - label: "Title"
-            name: "title"
-            widget: "string"
-            required: false
-            hint: "Optional caption shown under the hero image. Also used as the image alt text."
+        choose_url: false
+        media_library:
+          allow_multiple: false
+        hint: "Used as the post hero, the grid thumbnail, and the 1200×630 social share card."
+      - label: "Cover title"
+        name: "coverTitle"
+        widget: "string"
+        required: false
+        hint: "Optional caption shown under the hero image. Also used as the image alt text."
       - { label: "Body", name: "body", widget: "markdown" }
