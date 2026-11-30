@@ -152,9 +152,13 @@ module.exports = function (eleventyConfig) {
       await Promise.all(imagePromises);
 
       // Turn body images with a Markdown title into the same
-      // image-plus-caption layout used by the post hero.
+      // image-plus-caption layout used by the post hero. The title is also
+      // used as the image alt text since the CMS image block no longer has a
+      // separate alt field.
       contentImages.forEach((img) => {
-        const caption = img.getAttribute("title")?.trim();
+        const caption = img.getAttribute("title")?.trim() || "";
+
+        img.setAttribute("alt", caption);
 
         if (!caption || img.closest("figure")) {
           return;

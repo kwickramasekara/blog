@@ -31,11 +31,6 @@
             media_library: { allow_multiple: false },
           },
           {
-            label: "Alt Text",
-            name: "alt",
-            hint: "Describe the image for screen readers.",
-          },
-          {
             label: "Title",
             name: "title",
             hint: "Shown under the image as the caption.",
@@ -45,22 +40,21 @@
         fromBlock: (match) =>
           match && {
             image: match[2],
-            alt: match[1],
             title: match[4],
           },
-        toBlock: ({ alt, image, title }) => {
+        toBlock: ({ image, title }) => {
           const caption = title?.trim();
-          return `![${alt || ""}](${image || ""}${
+          return `![](${image || ""}${
             caption ? ` "${caption.replace(/"/g, '\\"')}"` : ""
           })`;
         },
-        toPreview: ({ alt, image, title }, getAsset, fields) => {
+        toPreview: ({ image, title }, getAsset, fields) => {
           const imageField = fields?.find(
             (field) => field.get("widget") === "image"
           );
           const src = getAsset(image, imageField);
           const caption = title?.trim();
-          const img = h("img", { src: src || "", alt: alt || "" });
+          const img = h("img", { src: src || "", alt: caption || "" });
 
           return caption
             ? h("figure", {}, img, h("figcaption", {}, caption))

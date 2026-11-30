@@ -34,15 +34,15 @@ With the idea of keeping the markdown syntax of blog posts highly compatible and
 Include captions for all images as a general rule of thumb. Some images may be used as props and those can be left alone.
 
 **Markdown:**
-`![image-alt](image-url "image-caption")`
+`![](image-url "image-caption")`
 
 **Compiled HTML:**
-`<figure><img src="img-url" alt="img-alt"><figcaption>image-caption</figcaption></figure>`
+`<figure><img src="img-url" alt="image-caption"><figcaption>image-caption</figcaption></figure>`
 
 **Style:**
-The caption is rendered underneath the image with the same style as the hero image caption. During the HTML build, any standalone body image with a Markdown title is wrapped in a `<figure>` and the title becomes its `<figcaption>`.
+The caption is rendered underneath the image with the same style as the hero image caption. During the HTML build, any standalone body image with a Markdown title is wrapped in a `<figure>` and the title becomes its `<figcaption>` and `<img alt>`.
 
-**Note:** In the Decap image block, use **Title** for the image caption. It is rendered underneath the image at build time and in the rich-text editor preview.
+**Note:** In the Decap image block, use **Title** for the image caption. It is rendered underneath the image at build time and in the rich-text editor preview, and is also used as the image alt text. If there is no title, the alt text is left empty.
 
 **Note:** Content image elements get enhanced with lazy loading, `width`/`height`, and an inline blurred placeholder during the HTML build. Hero images get the same treatment but load eagerly with `fetchpriority="high"`. See `.eleventy.js` and `images.js` for more details.
 
@@ -74,7 +74,7 @@ Four originals needed downscaling before upload. Uploadcare support remains in `
 Proper attribution for image sources is required. Include the source as plain text in the caption. Do not add links to image captions.
 
 **Example:**
-`![image-alt](image-url "Figure 1. Source: PAI")`
+`![](image-url "Figure 1. Source: PAI")`
 
 **Example post:**
 [What they don't teach you in school](https://blog.keithw.me/what-they-dont-teach-you-in-school/#credit-score)
@@ -84,13 +84,13 @@ Proper attribution for image sources is required. Include the source as plain te
 Use the video thumbnail as the image and the video title as the caption. Captions are text-only, so put the link to the video in the body text near the image.
 
 **Markdown:**
-`![image-alt](youtube-thumbnail-url "image-caption")`
+`![](youtube-thumbnail-url "image-caption")`
 
 **Body link:**
 `The [video above](youtube-url) will go over...`
 
 **Compiled HTML:**
-`<figure><img src="img-url" alt="img-alt"><figcaption>image-caption</figcaption></figure>`
+`<figure><img src="img-url" alt="image-caption"><figcaption>image-caption</figcaption></figure>`
 
 **Style:**
 Same as image captions above, using the video thumbnail as the image and the video title as the caption.
