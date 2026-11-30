@@ -36,11 +36,12 @@
             hint: "Shown under the image as the caption.",
           },
         ],
-        pattern: /^!\[([^\]]*)\]\((.*?)(\s"([^"]*)")?\)/,
+        // Alt text is derived from the title during the build.
+        pattern: /^!\[[^\]]*\]\((.*?)(\s"([^"]*)")?\)/,
         fromBlock: (match) =>
           match && {
-            image: match[2],
-            title: match[4],
+            image: match[1],
+            title: match[3],
           },
         toBlock: ({ image, title }) => {
           const caption = title?.trim();

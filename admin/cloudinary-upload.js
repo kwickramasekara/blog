@@ -1,24 +1,23 @@
 /**
  * Upload-only Cloudinary media library for Decap CMS.
  *
- * Cloudinary's built-in media library requires a Cloudinary login and can be
- * blocked by third-party cookie restrictions. This library replaces it with a
- * small dialog that uploads directly with an unsigned upload preset.
+ * Replaces Cloudinary's login-based media library with an unsigned upload
+ * dialog. Preset and size-limit details live in README.md.
  */
-(function () {
+(() => {
   "use strict";
 
-  var MEDIA_LIBRARY_NAME = "cloudinary-upload";
-  var CLOUDINARY_HOST = "res.cloudinary.com";
-  var CLOUDINARY_UPLOAD_PATH = "/image/upload/";
-  var MAX_FILE_SIZE = 10 * 1024 * 1024;
-  var MAX_LONG_EDGE = 2048;
-  var JPEG_QUALITY = 0.9;
-  var REQUEST_TIMEOUT = 120000;
+  const LIBRARY_NAME = "cloudinary-upload";
+  const MAX_EDGE = 2048;
+  // Cloudinary presets cannot enforce a byte-size limit, so this is the one
+  // client-side guard before uploading.
+  const MAX_FILE_SIZE = 10 * 1024 * 1024;
+  const LOSSY_QUALITY = 0.9;
+  const REQUEST_TIMEOUT = 120000;
+  const ISO_SCAN_BYTES = 2 * 1024 * 1024;
+  const ANIMATION_SCAN_BYTES = 64 * 1024;
 
-  var EXTENSIONS = ["jpg", "jpeg", "png", "webp", "avif", "heic", "heif"];
-  var EXTENSION_SET = {};
-  var MIME_BY_EXTENSION = {
+  const EXTENSION_MIME = {
     jpg: "image/jpeg",
     jpeg: "image/jpeg",
     png: "image/png",
@@ -27,15 +26,35 @@
     heic: "image/heic",
     heif: "image/heif",
   };
-  var ALLOWED_TYPES = {
-    "image/jpeg": true,
-    "image/png": true,
-    "image/webp": true,
-    "image/avif": true,
-    "image/heic": true,
-    "image/heif": true,
+  const ALLOWED_TYPES = new Set([
+    "image/jpeg",
+    "image/jpg",
+    "image/png",
+    "image/webp",
+    "image/avif",
+    "image/avif-sequence",
+    "image/heic",
+    "image/heif",
+    "image/heic-sequence",
+    "image/heif-sequence",
+    "image/x-heic",
+    "image/x-heif",
+  ]);
+  const OUTPUT_TYPE = {
+    "image/jpeg": "image/jpeg",
+    "image/jpg": "image/jpeg",
+    "image/png": "image/png",
+    "image/webp": "image/webp",
+    "image/avif": "image/webp",
+    "image/avif-sequence": "image/webp",
+    "image/heic": "image/jpeg",
+    "image/heif": "image/jpeg",
+    "image/heic-sequence": "image/jpeg",
+    "image/heif-sequence": "image/jpeg",
+    "image/x-heic": "image/jpeg",
+    "image/x-heif": "image/jpeg",
   };
-  var EXTENSION_BY_MIME = {
+  const EXTENSION_BY_MIME = {
     "image/jpeg": "jpg",
     "image/png": "png",
     "image/webp": "webp",
@@ -43,277 +62,164 @@
     "image/heic": "heic",
     "image/heif": "heif",
   };
-  var OUTPUT_TYPE_BY_INPUT = {
-    "image/jpeg": "image/jpeg",
-    "image/png": "image/png",
-    "image/webp": "image/webp",
-    "image/avif": "image/webp",
-    "image/heic": "image/jpeg",
-    "image/heif": "image/jpeg",
-  };
+  const ANIMATED_EXTENSIONS = new Set(["png", "webp", "avif", "heic", "heif"]);
+  const ACCEPT = Object.keys(EXTENSION_MIME)
+    .map((extension) => `.${extension}`)
+    .concat([...ALLOWED_TYPES])
+    .join(",");
 
-  EXTENSIONS.forEach(function (extension) {
-    EXTENSION_SET[extension] = true;
-  });
+  class UploadError extends Error {}
 
-  function UserError(message) {
-    this.name = "UserError";
-    this.message = message;
-    this.stack = new Error(message).stack;
-  }
-  UserError.prototype = Object.create(Error.prototype);
-  UserError.prototype.constructor = UserError;
+  const extensionOf = (name = "") =>
+    (/\.([^.]+)$/.exec(name)?.[1] || "").toLowerCase();
 
-  function FileTooLargeError(size) {
-    UserError.call(
-      this,
-      "This image is " +
-        formatBytes(size) +
-        ", which is over Cloudinary's 10 MB limit. Try a smaller file."
-    );
-    this.name = "FileTooLargeError";
-  }
-  FileTooLargeError.prototype = Object.create(UserError.prototype);
-  FileTooLargeError.prototype.constructor = FileTooLargeError;
-
-  /**
-   * Returns a lower-case file extension without the dot.
-   * @param {string} name - file name
-   * @returns {string} - extension
-   */
-  function getExtension(name) {
-    var match = /\.([^.]+)$/.exec(name || "");
-
-    return match ? match[1].toLowerCase() : "";
-  }
-
-  /**
-   * Reads image dimensions from the ISOBMFF `ispe` boxes used by HEIC/HEIF and
-   * AVIF. This lets the uploader check dimensions when the browser cannot
-   * decode the format natively.
-   * @param {File} file - source file
-   * @returns {Promise<{width: number, height: number}|null>} - dimensions
-   */
-  function getIsoBmffDimensions(file) {
-    return readPrefix(file, 2 * 1024 * 1024)
-      .then(function (buffer) {
-        var view = new DataView(buffer);
-        var text = ascii(new Uint8Array(buffer), 0, buffer.byteLength);
-        var index = 0;
-        var largest = null;
-
-        while ((index = text.indexOf("ispe", index)) !== -1) {
-          var widthOffset = index + 8;
-          var heightOffset = index + 12;
-
-          if (heightOffset + 4 <= buffer.byteLength) {
-            var width = view.getUint32(widthOffset, false);
-            var height = view.getUint32(heightOffset, false);
-
-            if (
-              width > 0 &&
-              height > 0 &&
-              width <= 100000 &&
-              height <= 100000 &&
-              (!largest || width * height > largest.width * largest.height)
-            ) {
-              largest = { width: width, height: height };
-            }
-          }
-
-          index += 4;
-        }
-
-        return largest;
-      })
-      .catch(function () {
-        return null;
-      });
-  }
-
-  /**
-   * Returns the most useful MIME type for a file.
-   * @param {File} file - selected file
-   * @returns {string} - MIME type or an empty string
-   */
-  function getFileType(file) {
-    return (file.type || MIME_BY_EXTENSION[getExtension(file.name)] || "")
+  const typeOf = (file) =>
+    (file.type || EXTENSION_MIME[extensionOf(file.name)] || "")
       .toLowerCase()
       .split(";")[0];
-  }
 
-  /**
-   * Formats bytes for display.
-   * @param {number} bytes - byte count
-   * @returns {string} - human-readable size
-   */
-  function formatBytes(bytes) {
-    if (bytes >= 1024 * 1024) {
-      return (bytes / (1024 * 1024)).toFixed(1) + " MB";
-    }
-
-    if (bytes >= 1024) {
-      return Math.round(bytes / 1024) + " KB";
-    }
-
-    return bytes + " bytes";
-  }
-
-  /**
-   * Accepts known image MIME types, plus HEIC/HEIF files with missing or
-   * generic MIME types (some operating systems do not report those).
-   * @param {File} file - selected file
-   * @returns {boolean} - whether the file is an accepted image
-   */
-  function isAcceptedImage(file) {
-    var type = getFileType(file);
-    var extension = getExtension(file.name);
-
-    if (ALLOWED_TYPES[type]) return true;
+  const isAccepted = (file) => {
+    const type = typeOf(file);
+    const rawType = (file.type || "").toLowerCase().split(";")[0];
 
     return (
-      EXTENSION_SET[extension] === true &&
-      (!type || type === "application/octet-stream")
+      ALLOWED_TYPES.has(type) ||
+      (Boolean(EXTENSION_MIME[extensionOf(file.name)]) &&
+        (!rawType || rawType === "application/octet-stream"))
+    );
+  };
+
+  const formatBytes = (bytes) => {
+    if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`;
+
+    return `${bytes} bytes`;
+  };
+
+  const readPrefix = (file, length) => file.slice(0, length).arrayBuffer();
+
+  const latin1 = new TextDecoder("latin1");
+  const ascii = (bytes, offset = 0, length = bytes.length) =>
+    latin1.decode(bytes.subarray(offset, offset + length));
+
+  // Canvas would drop every frame but the first, so animated images keep their
+  // original bytes.
+  async function isAnimated(file) {
+    const extension = extensionOf(file.name);
+
+    if (!ANIMATED_EXTENSIONS.has(extension)) return false;
+
+    let buffer;
+
+    try {
+      buffer = await readPrefix(file, ANIMATION_SCAN_BYTES);
+    } catch {
+      return false;
+    }
+
+    const bytes = new Uint8Array(buffer);
+
+    if (extension === "png") {
+      return (
+        ascii(bytes, 0, 8) === "\x89PNG\r\n\x1a\n" &&
+        ascii(bytes).includes("acTL")
+      );
+    }
+
+    if (extension === "webp") {
+      if (ascii(bytes, 0, 4) !== "RIFF" || ascii(bytes, 8, 4) !== "WEBP") {
+        return false;
+      }
+
+      const view = new DataView(buffer);
+
+      for (let offset = 12; offset + 8 <= bytes.length; ) {
+        const type = ascii(bytes, offset, 4);
+        const size = view.getUint32(offset + 4, true);
+
+        if (type === "ANIM" || type === "ANMF") return true;
+        if (type === "VP8X" && offset + 9 <= bytes.length) {
+          if ((bytes[offset + 8] & 0x02) !== 0) return true;
+        }
+
+        offset += 8 + size + (size & 1);
+      }
+
+      return false;
+    }
+
+    // AVIF/HEIF sequences use an "avis" or "hevc"/"hevx"/"hevm"/"hevs" brand.
+    return ["avis", "hevc", "hevx", "hevm", "hevs"].includes(
+      ascii(bytes, 8, 4)
     );
   }
 
-  /**
-   * Reads the first bytes of a file as an ArrayBuffer.
-   * @param {File} file - source file
-   * @param {number} length - maximum number of bytes
-   * @returns {Promise<ArrayBuffer>} - file prefix
-   */
-  function readPrefix(file, length) {
-    return file.slice(0, length).arrayBuffer();
-  }
+  // HEIC/HEIF are not decodable in every browser. Read the primary image's
+  // dimensions from the container so small files can still be uploaded.
+  async function isoDimensions(file) {
+    try {
+      const buffer = await readPrefix(file, ISO_SCAN_BYTES);
+      const view = new DataView(buffer);
+      const text = ascii(new Uint8Array(buffer));
+      let largest = null;
+      let index = 0;
 
-  /**
-   * Reads ASCII bytes from a buffer.
-   * @param {Uint8Array} bytes - buffer
-   * @param {number} offset - start offset
-   * @param {number} length - byte count
-   * @returns {string} - ASCII string
-   */
-  function ascii(bytes, offset, length) {
-    var output = "";
+      while ((index = text.indexOf("ispe", index)) !== -1) {
+        const widthOffset = index + 8;
+        const heightOffset = index + 12;
 
-    for (
-      var index = 0;
-      index < length && offset + index < bytes.length;
-      index++
-    ) {
-      output += String.fromCharCode(bytes[offset + index]);
-    }
+        if (heightOffset + 4 <= buffer.byteLength) {
+          const width = view.getUint32(widthOffset);
+          const height = view.getUint32(heightOffset);
 
-    return output;
-  }
-
-  /**
-   * Detects animated PNG, WebP, AVIF, and HEIF sequences. Animated images are
-   * not canvas-resized because that would drop every frame but the first.
-   * @param {File} file - source file
-   * @returns {Promise<boolean>} - whether the image is animated
-   */
-  function isAnimatedImage(file) {
-    var extension = getExtension(file.name);
-
-    if (["png", "webp", "avif", "heic", "heif"].indexOf(extension) === -1) {
-      return Promise.resolve(false);
-    }
-
-    return readPrefix(file, 65536)
-      .then(function (buffer) {
-        var bytes = new Uint8Array(buffer);
-
-        if (extension === "png") {
-          return (
-            ascii(bytes, 0, 8) === "\x89PNG\r\n\x1a\n" &&
-            ascii(bytes, 0, bytes.length).indexOf("acTL") !== -1
-          );
+          if (
+            width > 0 &&
+            height > 0 &&
+            width <= 100000 &&
+            height <= 100000 &&
+            (!largest || width * height > largest.width * largest.height)
+          ) {
+            largest = { width, height };
+          }
         }
 
-        if (extension === "webp") {
-          if (ascii(bytes, 0, 4) !== "RIFF" || ascii(bytes, 8, 4) !== "WEBP") {
-            return false;
-          }
+        index += 4;
+      }
 
-          var view = new DataView(buffer);
-          var offset = 12;
-
-          while (offset + 8 <= bytes.length) {
-            var type = ascii(bytes, offset, 4);
-            var size = view.getUint32(offset + 4, true);
-
-            if (type === "ANIM" || type === "ANMF") return true;
-
-            if (type === "VP8X" && offset + 9 <= bytes.length) {
-              if ((bytes[offset + 8] & 0x02) !== 0) return true;
-            }
-
-            offset += 8 + size + (size & 1);
-          }
-
-          return false;
-        }
-
-        // AVIF/HEIF sequences use an "avis" or "hevc"/"hevx"/"hevm"/"hevs"
-        // major brand.
-        var brand = ascii(bytes, 8, 4);
-
-        return (
-          brand === "avis" ||
-          brand === "hevc" ||
-          brand === "hevx" ||
-          brand === "hevm" ||
-          brand === "hevs"
-        );
-      })
-      .catch(function () {
-        return false;
-      });
+      return largest;
+    } catch {
+      return null;
+    }
   }
 
-  /**
-   * Loads and decodes an image using the browser's native decoder.
-   * @param {File} file - source image
-   * @returns {Promise<HTMLImageElement>} - decoded image
-   */
-  function decodeImage(file) {
-    var objectURL = URL.createObjectURL(file);
-    var image = new Image();
+  async function decodeImage(file) {
+    const objectURL = URL.createObjectURL(file);
+    const image = new Image();
 
     image.src = objectURL;
 
-    return image
-      .decode()
-      .then(function () {
-        if (!image.naturalWidth || !image.naturalHeight) {
-          throw new Error("Image has no dimensions.");
-        }
+    try {
+      await image.decode();
 
-        return image;
-      })
-      .finally(function () {
-        URL.revokeObjectURL(objectURL);
-      });
+      if (!image.naturalWidth || !image.naturalHeight) {
+        throw new Error("Image has no dimensions.");
+      }
+
+      return image;
+    } finally {
+      URL.revokeObjectURL(objectURL);
+    }
   }
 
-  /**
-   * Encodes a canvas as a Blob.
-   * @param {HTMLCanvasElement} canvas - source canvas
-   * @param {string} type - output MIME type
-   * @param {number} quality - encoder quality for lossy formats
-   * @returns {Promise<Blob>} - encoded image
-   */
-  function canvasToBlob(canvas, type, quality) {
-    return new Promise(function (resolve, reject) {
+  const canvasToBlob = (canvas, type, quality) =>
+    new Promise((resolve, reject) => {
       canvas.toBlob(
-        function (blob) {
+        (blob) => {
           if (blob) {
             resolve(blob);
           } else {
             reject(
-              new UserError(
+              new UploadError(
                 "This browser could not finish resizing the image. Try another image."
               )
             );
@@ -323,486 +229,355 @@
         quality
       );
     });
-  }
 
-  /**
-   * Replaces a file's extension to match its encoded MIME type.
-   * @param {string} name - original file name
-   * @param {string} type - encoded MIME type
-   * @returns {string} - updated file name
-   */
-  function replaceFileExtension(name, type) {
-    var extension = EXTENSION_BY_MIME[type] || "jpg";
-    var base = (name || "image").replace(/\.[^.]+$/, "");
+  const replaceExtension = (name, type) =>
+    `${(name || "image").replace(/\.[^.]+$/, "") || "image"}.${
+      EXTENSION_BY_MIME[type] || "jpg"
+    }`;
 
-    return (base || "image") + "." + extension;
-  }
+  // Downscale once at or below 2048 px; smaller files keep their original
+  // bytes. Cloudinary's 10 MB limit is checked after this step.
+  async function prepareFile(file) {
+    let image;
 
-  /**
-   * Prepares a file for upload. Images over 2048 px are downscaled once;
-   * smaller images keep their original bytes. Animated images are not
-   * resized because canvas would flatten them to one frame.
-   * @param {File} file - selected file
-   * @returns {Promise<{file: File, width?: number, height?: number, resized: boolean, animated?: boolean}>} - prepared file
-   */
-  function prepareFile(file) {
-    return decodeImage(file).then(
-      function (image) {
-        var width = image.naturalWidth;
-        var height = image.naturalHeight;
-        var longestEdge = Math.max(width, height);
+    try {
+      image = await decodeImage(file);
+    } catch {
+      const dimensions = await isoDimensions(file);
 
-        if (longestEdge <= MAX_LONG_EDGE) {
-          return {
-            file: file,
-            width: width,
-            height: height,
-            resized: false,
-          };
-        }
-
-        return isAnimatedImage(file).then(function (animated) {
-          if (animated) {
-            return {
-              file: file,
-              width: width,
-              height: height,
-              resized: false,
-              animated: true,
-            };
-          }
-
-          var scale = MAX_LONG_EDGE / longestEdge;
-          var targetWidth = Math.max(1, Math.round(width * scale));
-          var targetHeight = Math.max(1, Math.round(height * scale));
-          var canvas = document.createElement("canvas");
-          var context = canvas.getContext("2d");
-          var inputType = getFileType(file);
-          var outputType = OUTPUT_TYPE_BY_INPUT[inputType] || "image/jpeg";
-
-          canvas.width = targetWidth;
-          canvas.height = targetHeight;
-
-          if (!context) {
-            throw new UserError(
-              "This browser could not resize the image. Try another browser."
-            );
-          }
-
-          context.imageSmoothingEnabled = true;
-          context.imageSmoothingQuality = "high";
-
-          // JPEG has no alpha channel; matte transparent pixels to white
-          // instead of the browser default black.
-          if (outputType === "image/jpeg") {
-            context.fillStyle = "#ffffff";
-            context.fillRect(0, 0, targetWidth, targetHeight);
-          }
-
-          context.drawImage(image, 0, 0, targetWidth, targetHeight);
-
-          return canvasToBlob(
-            canvas,
-            outputType,
-            outputType === "image/png" ? undefined : JPEG_QUALITY
-          ).then(function (blob) {
-            var type = blob.type || outputType;
-
-            return {
-              file: new File([blob], replaceFileExtension(file.name, type), {
-                type: type,
-                lastModified: Date.now(),
-              }),
-              width: targetWidth,
-              height: targetHeight,
-              resized: true,
-            };
-          });
-        });
-      },
-      function () {
-        // Native HEIC/HEIF decoding is limited to some browsers. Read the
-        // dimensions from the container so files that are already small enough
-        // can still be uploaded unchanged.
-        return getIsoBmffDimensions(file).then(function (dimensions) {
-          if (!dimensions) {
-            throw new UserError(
-              "This image could not be read in this browser. Try exporting it as JPEG or PNG."
-            );
-          }
-
-          if (Math.max(dimensions.width, dimensions.height) > MAX_LONG_EDGE) {
-            return isAnimatedImage(file).then(function (animated) {
-              if (animated) {
-                return {
-                  file: file,
-                  width: dimensions.width,
-                  height: dimensions.height,
-                  resized: false,
-                  animated: true,
-                };
-              }
-
-              throw new UserError(
-                "This image is larger than 2048 px and could not be resized in this browser. Export it as JPEG or PNG, or open it in a browser that supports the format."
-              );
-            });
-          }
-
-          return {
-            file: file,
-            width: dimensions.width,
-            height: dimensions.height,
-            resized: false,
-          };
-        });
+      if (!dimensions) {
+        throw new UploadError(
+          "This image could not be read in this browser. Try exporting it as JPEG or PNG."
+        );
       }
-    );
-  }
 
-  /**
-   * Extracts a canonical, transformation-free Cloudinary delivery URL.
-   * @param {object} data - Cloudinary upload response
-   * @param {string} cloudName - Cloudinary cloud name
-   * @returns {string} - canonical URL
-   */
-  function getCanonicalURL(data, cloudName) {
-    if (!data || typeof data.secure_url !== "string") {
-      throw new UserError("Cloudinary did not return an image URL.");
+      if (Math.max(dimensions.width, dimensions.height) > MAX_EDGE) {
+        if (await isAnimated(file)) return { file, ...dimensions };
+
+        throw new UploadError(
+          "This image is larger than 2048 px and could not be resized in this browser. Export it as JPEG or PNG, or open it in a browser that supports the format."
+        );
+      }
+
+      return { file, ...dimensions };
     }
 
-    var secureURL = data.secure_url.split("?")[0];
-    var markerIndex = secureURL.indexOf(CLOUDINARY_UPLOAD_PATH);
+    const { naturalWidth: width, naturalHeight: height } = image;
+    const longestEdge = Math.max(width, height);
 
-    if (markerIndex !== -1 && data.version) {
-      var prefix = secureURL.slice(
-        0,
-        markerIndex + CLOUDINARY_UPLOAD_PATH.length
+    if (longestEdge <= MAX_EDGE) return { file, width, height };
+    if (await isAnimated(file)) return { file, width, height };
+
+    const scale = MAX_EDGE / longestEdge;
+    const targetWidth = Math.max(1, Math.round(width * scale));
+    const targetHeight = Math.max(1, Math.round(height * scale));
+    const outputType = OUTPUT_TYPE[typeOf(file)] || "image/jpeg";
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+
+    if (!context) {
+      throw new UploadError(
+        "This browser could not resize the image. Try another browser."
       );
-      var suffix = secureURL.slice(markerIndex + CLOUDINARY_UPLOAD_PATH.length);
-      var versionSegment = "v" + data.version + "/";
-
-      if (suffix.indexOf(versionSegment) === 0) {
-        return secureURL;
-      }
-
-      var versionIndex = suffix.indexOf(versionSegment);
-
-      if (versionIndex !== -1) {
-        return prefix + suffix.slice(versionIndex);
-      }
     }
 
-    if (
-      typeof data.public_id === "string" &&
-      typeof data.format === "string" &&
-      data.format
-    ) {
-      var publicId = data.public_id
+    canvas.width = targetWidth;
+    canvas.height = targetHeight;
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = "high";
+
+    // JPEG has no alpha channel; matte transparent pixels to white instead of
+    // the browser default black.
+    if (outputType === "image/jpeg") {
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, targetWidth, targetHeight);
+    }
+
+    context.drawImage(image, 0, 0, targetWidth, targetHeight);
+
+    const blob = await canvasToBlob(
+      canvas,
+      outputType,
+      outputType === "image/png" ? undefined : LOSSY_QUALITY
+    );
+    const type = blob.type || outputType;
+
+    return {
+      file: new File([blob], replaceExtension(file.name, type), {
+        type,
+        lastModified: Date.now(),
+      }),
+      width: targetWidth,
+      height: targetHeight,
+      resized: true,
+    };
+  }
+
+  // Preset transformations must not be stored; the build applies its own.
+  function canonicalUrl(data, cloudName) {
+    if (!data || typeof data.secure_url !== "string") {
+      throw new UploadError("Cloudinary did not return an image URL.");
+    }
+
+    const url = data.secure_url.split("?")[0];
+    const marker = "/image/upload/";
+    const markerIndex = url.indexOf(marker);
+    const version = data.version ? `v${data.version}/` : "";
+
+    if (markerIndex !== -1 && version) {
+      const prefix = url.slice(0, markerIndex + marker.length);
+      const suffix = url.slice(markerIndex + marker.length);
+      const versionIndex = suffix.indexOf(version);
+
+      if (versionIndex !== -1) return prefix + suffix.slice(versionIndex);
+    }
+
+    if (data.public_id && data.format) {
+      const publicId = data.public_id
         .split("/")
         .map(encodeURIComponent)
         .join("/");
-      var versionPath = data.version ? "v" + data.version + "/" : "";
 
-      return (
-        "https://" +
-        CLOUDINARY_HOST +
-        "/" +
-        cloudName +
-        CLOUDINARY_UPLOAD_PATH +
-        versionPath +
-        publicId +
-        "." +
-        data.format
-      );
+      return `https://res.cloudinary.com/${cloudName}/image/upload/${version}${publicId}.${data.format}`;
     }
 
-    return secureURL;
+    return url;
   }
 
-  /**
-   * Uploads a file with XMLHttpRequest so upload progress is available.
-   * @param {object} options - request options
-   * @param {File} options.file - prepared file
-   * @param {string} options.cloudName - Cloudinary cloud name
-   * @param {string} options.uploadPreset - unsigned upload preset
-   * @param {string} [options.folder] - optional Cloudinary folder
-   * @param {function(number|null): void} options.onProgress - progress callback
-   * @param {function(XMLHttpRequest): void} options.onRequest - request callback
-   * @returns {Promise<object>} - Cloudinary upload response
-   */
-  function upload(options) {
-    return new Promise(function (resolve, reject) {
-      var xhr = new XMLHttpRequest();
-      var form = new FormData();
+  // XMLHttpRequest is used instead of fetch for upload progress.
+  function uploadFile({
+    file,
+    cloudName,
+    uploadPreset,
+    folder,
+    onProgress,
+    onRequest,
+  }) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      const form = new FormData();
 
-      form.append("file", options.file, options.file.name);
-      form.append("upload_preset", options.uploadPreset);
+      form.append("file", file, file.name);
+      form.append("upload_preset", uploadPreset);
 
-      if (options.folder) {
-        form.append("folder", options.folder);
-      }
+      if (folder) form.append("folder", folder);
 
       xhr.open(
         "POST",
-        "https://api.cloudinary.com/v1_1/" +
-          encodeURIComponent(options.cloudName) +
-          "/image/upload"
+        `https://api.cloudinary.com/v1_1/${encodeURIComponent(
+          cloudName
+        )}/image/upload`
       );
       xhr.responseType = "text";
       xhr.timeout = REQUEST_TIMEOUT;
 
-      xhr.upload.onprogress = function (event) {
+      xhr.upload.onprogress = (event) => {
         if (event.lengthComputable && event.total > 0) {
-          options.onProgress(
+          onProgress(
             Math.min(100, Math.round((event.loaded / event.total) * 100))
           );
         } else {
-          options.onProgress(null);
+          onProgress(null);
         }
       };
 
-      xhr.onload = function () {
-        options.onRequest(null);
+      xhr.onload = () => {
+        onRequest(null);
 
-        var data;
+        let data = null;
 
         try {
           data = JSON.parse(xhr.responseText);
-        } catch (error) {
+        } catch {
           data = null;
         }
 
-        if (xhr.status >= 200 && xhr.status < 300 && data && data.secure_url) {
+        if (xhr.status >= 200 && xhr.status < 300 && data?.secure_url) {
           resolve(data);
         } else {
           reject(
-            new UserError(
-              (data && data.error && data.error.message) ||
-                "Cloudinary rejected the upload (HTTP " + xhr.status + ")."
+            new UploadError(
+              data?.error?.message ||
+                `Cloudinary rejected the upload (HTTP ${xhr.status}).`
             )
           );
         }
       };
 
-      xhr.onerror = function () {
-        options.onRequest(null);
+      xhr.onerror = () => {
+        onRequest(null);
         reject(
-          new UserError(
+          new UploadError(
             "Could not reach Cloudinary. Check your internet connection and try again."
           )
         );
       };
 
-      xhr.ontimeout = function () {
-        options.onRequest(null);
+      xhr.ontimeout = () => {
+        onRequest(null);
         reject(
-          new UserError(
+          new UploadError(
             "The upload timed out. Check your connection and try again."
           )
         );
       };
 
-      xhr.onabort = function () {
-        options.onRequest(null);
-
-        var abortError = new Error("Upload cancelled.");
-        abortError.name = "AbortError";
-        reject(abortError);
+      xhr.onabort = () => {
+        onRequest(null);
+        reject(new Error("Upload cancelled."));
       };
 
-      options.onRequest(xhr);
+      onRequest(xhr);
       xhr.send(form);
     });
   }
 
-  /**
-   * Creates a DOM element with attributes and children.
-   * @param {string} tag - element tag
-   * @param {object} attributes - attributes
-   * @param {string|Node|Array} children - child content
-   * @returns {HTMLElement} - created element
-   */
-  function element(tag, attributes, children) {
-    var node = document.createElement(tag);
+  function buildDialog() {
+    const dialog = document.createElement("dialog");
 
-    Object.keys(attributes || {}).forEach(function (key) {
-      var value = attributes[key];
+    dialog.className = "clupload-dialog";
+    dialog.tabIndex = -1;
+    dialog.setAttribute("aria-labelledby", "clupload-title");
+    dialog.setAttribute("aria-describedby", "clupload-desc");
+    dialog.innerHTML = `
+      <div class="clupload-panel">
+        <header class="clupload-header">
+          <h2 id="clupload-title" class="clupload-title">Upload image</h2>
+          <button type="button" class="clupload-close" aria-label="Close upload dialog">×</button>
+        </header>
+        <p id="clupload-desc" class="clupload-description">Upload an image to Cloudinary. JPG, PNG, WebP, AVIF, HEIC, or HEIF up to 10 MB.</p>
+        <div class="clupload-dropzone" role="button" tabindex="0" aria-describedby="clupload-hint">
+          <div class="clupload-drop-icon" aria-hidden="true">↑</div>
+          <p class="clupload-drop-title">Drag and drop an image here</p>
+          <p id="clupload-hint" class="clupload-hint">or <span class="clupload-link">browse files</span></p>
+        </div>
+        <input class="clupload-input" type="file" accept="${ACCEPT}" hidden>
+        <div class="clupload-status" role="status" aria-live="polite" hidden>
+          <div class="clupload-progress" role="progressbar" aria-label="Upload progress" aria-valuemin="0" aria-valuemax="100">
+            <div class="clupload-progress-bar"></div>
+          </div>
+          <p class="clupload-status-text"></p>
+        </div>
+        <p class="clupload-error" role="alert" tabindex="-1" hidden></p>
+        <footer class="clupload-footer">
+          <button type="button" class="clupload-button clupload-cancel">Close</button>
+        </footer>
+      </div>`;
 
-      if (value === undefined || value === null || value === false) return;
+    const find = (selector) => dialog.querySelector(selector);
 
-      if (key === "className") {
-        node.className = value;
-      } else if (key === "textContent") {
-        node.textContent = value;
-      } else {
-        node.setAttribute(key, value === true ? "" : String(value));
-      }
-    });
-
-    (Array.isArray(children) ? children : [children]).forEach(function (child) {
-      if (child === undefined || child === null) return;
-
-      node.append(
-        child instanceof Node ? child : document.createTextNode(String(child))
-      );
-    });
-
-    return node;
+    return {
+      dialog,
+      closeButton: find(".clupload-close"),
+      cancelButton: find(".clupload-cancel"),
+      dropzone: find(".clupload-dropzone"),
+      input: find(".clupload-input"),
+      status: find(".clupload-status"),
+      progress: find(".clupload-progress"),
+      bar: find(".clupload-progress-bar"),
+      statusText: find(".clupload-status-text"),
+      error: find(".clupload-error"),
+    };
   }
 
-  /**
-   * Creates the upload media library instance.
-   * @param {object} options - media library init options
-   * @returns {object} - Decap media library instance
-   */
-  function createMediaLibrary(options) {
-    var config = (options && options.options && options.options.config) || {};
-    var handleInsert = options && options.handleInsert;
-    var cloudName = config.cloud_name;
-    var uploadPreset = config.upload_preset;
-    var folder = config.folder;
-    var modal = null;
-    var previousFocus = null;
-    var previousOverflow = "";
-    var cancelled = false;
-    var busy = false;
-    var activeRequest = null;
+  function createMediaLibrary({ options, handleInsert } = {}) {
+    const config = options?.config || {};
+    const cloudName = config.cloud_name;
+    const uploadPreset = config.upload_preset;
+    const folder = config.folder;
 
     if (!cloudName || !uploadPreset) {
       throw new Error(
-        "The cloudinary-upload media library needs cloud_name and upload_preset in admin/config.yml."
+        "cloudinary-upload: cloud_name and upload_preset are required in admin/config.yml."
       );
     }
 
+    if (typeof handleInsert !== "function") {
+      throw new Error("cloudinary-upload: Decap did not provide handleInsert.");
+    }
+
+    let ui = null;
+    let activeRequest = null;
+    let session = 0;
+    let busy = false;
+    let previousOverflow = "";
+    let previousFocus = null;
+
     function setStatus(text, percent) {
-      if (!modal) return;
+      if (!ui) return;
 
-      var status = modal.querySelector(".clupload-status");
-      var progress = modal.querySelector(".clupload-progress");
-      var bar = modal.querySelector(".clupload-progress-bar");
-      var statusText = modal.querySelector(".clupload-status-text");
-
-      status.hidden = false;
-      statusText.textContent = text;
+      ui.status.hidden = false;
+      ui.statusText.textContent = text;
 
       if (percent === null || percent === undefined) {
-        progress.classList.add("is-indeterminate");
-        progress.removeAttribute("aria-valuenow");
-        bar.style.width = "";
+        ui.progress.classList.add("is-indeterminate");
+        ui.progress.removeAttribute("aria-valuenow");
+        ui.bar.style.width = "";
       } else {
-        progress.classList.remove("is-indeterminate");
-        progress.setAttribute("aria-valuenow", String(percent));
-        bar.style.width = percent + "%";
+        ui.progress.classList.remove("is-indeterminate");
+        ui.progress.setAttribute("aria-valuenow", String(percent));
+        ui.bar.style.width = `${percent}%`;
       }
     }
 
     function clearStatus() {
-      if (!modal) return;
+      if (!ui) return;
 
-      modal.querySelector(".clupload-status").hidden = true;
-      modal
-        .querySelector(".clupload-progress")
-        .classList.remove("is-indeterminate");
-      modal.querySelector(".clupload-progress-bar").style.width = "0%";
+      ui.status.hidden = true;
+      ui.progress.classList.remove("is-indeterminate");
+      ui.bar.style.width = "0%";
     }
 
     function showError(message) {
-      if (!modal) return;
+      if (!ui) return;
 
-      var error = modal.querySelector(".clupload-error");
+      ui.error.textContent = message;
+      ui.error.hidden = false;
 
-      error.textContent = message;
-      error.hidden = false;
-
-      if (!busy) error.focus();
+      if (!busy) ui.error.focus();
     }
 
     function clearError() {
-      if (!modal) return;
+      if (!ui) return;
 
-      var error = modal.querySelector(".clupload-error");
-
-      error.textContent = "";
-      error.hidden = true;
+      ui.error.textContent = "";
+      ui.error.hidden = true;
     }
 
     function setBusy(value) {
-      if (!modal) return;
+      if (!ui) return;
 
       busy = value;
-      modal
-        .querySelector(".clupload-dialog")
-        .classList.toggle("is-busy", value);
-      modal
-        .querySelector(".clupload-dialog")
-        .setAttribute("aria-busy", value ? "true" : "false");
-      modal
-        .querySelector(".clupload-dropzone")
-        .setAttribute("aria-disabled", value ? "true" : "false");
-      modal.querySelector(".clupload-cancel").textContent = value
-        ? "Cancel"
-        : "Close";
-    }
-
-    function focusableElements() {
-      if (!modal) return [];
-
-      return Array.prototype.slice
-        .call(
-          modal.querySelectorAll(
-            "button:not([disabled]), [href], input:not([disabled]):not([type='hidden']), [tabindex]:not([tabindex='-1'])"
-          )
-        )
-        .filter(function (node) {
-          return node.offsetParent !== null;
-        });
-    }
-
-    function onKeyDown(event) {
-      if (!modal) return;
-
-      if (event.key === "Escape") {
-        event.preventDefault();
-        close();
-        return;
-      }
-
-      if (event.key !== "Tab") return;
-
-      var elements = focusableElements();
-
-      if (elements.length === 0) return;
-
-      var first = elements[0];
-      var last = elements[elements.length - 1];
-      var active = document.activeElement;
-      var dialog = modal.querySelector(".clupload-dialog");
-
-      if (event.shiftKey && (active === first || active === dialog)) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && active === last) {
-        event.preventDefault();
-        first.focus();
-      }
+      ui.dialog.classList.toggle("is-busy", value);
+      ui.dialog.setAttribute("aria-busy", String(value));
+      ui.dropzone.setAttribute("aria-disabled", String(value));
+      ui.cancelButton.textContent = value ? "Cancel" : "Close";
     }
 
     function close() {
-      cancelled = true;
+      session += 1;
 
       if (activeRequest) {
         activeRequest.abort();
         activeRequest = null;
       }
 
-      if (modal) {
-        modal.remove();
-        modal = null;
-        document.body.style.overflow = previousOverflow;
+      const current = ui;
+
+      if (!current) {
+        previousFocus = null;
+        busy = false;
+        return;
       }
 
-      document.removeEventListener("keydown", onKeyDown);
+      const { dialog } = current;
+
+      ui = null;
+
+      if (dialog.open) dialog.close();
+
+      dialog.remove();
+      document.body.style.overflow = previousOverflow;
 
       if (previousFocus && document.contains(previousFocus)) {
         previousFocus.focus();
@@ -812,79 +587,85 @@
       busy = false;
     }
 
-    function startUpload(file) {
-      if (busy) return;
+    async function startUpload(file) {
+      if (!ui || busy) return;
+
+      const run = session;
 
       clearError();
       setBusy(true);
       setStatus("Preparing image…", null);
 
-      prepareFile(file)
-        .then(function (prepared) {
-          if (cancelled) return;
+      try {
+        const prepared = await prepareFile(file);
 
-          if (prepared.file.size > MAX_FILE_SIZE) {
-            throw new FileTooLargeError(prepared.file.size);
-          }
+        if (run !== session) return;
 
-          setStatus(
-            prepared.resized ? "Uploading resized image… 0%" : "Uploading… 0%",
-            0
+        if (prepared.file.size > MAX_FILE_SIZE) {
+          throw new UploadError(
+            `${
+              prepared.resized ? "The resized image is still" : "This image is"
+            } ${formatBytes(
+              prepared.file.size
+            )}, which is over Cloudinary's 10 MB limit. Try a smaller file.`
           );
+        }
 
-          return upload({
-            file: prepared.file,
-            cloudName: cloudName,
-            uploadPreset: uploadPreset,
-            folder: folder,
-            onProgress: function (percent) {
-              if (percent === null) {
-                setStatus("Uploading…", null);
-              } else {
-                setStatus(
-                  percent >= 100
-                    ? "Processing image…"
-                    : "Uploading… " + percent + "%",
-                  percent
-                );
-              }
-            },
-            onRequest: function (request) {
-              activeRequest = request;
-            },
-          }).then(function (data) {
-            if (cancelled) return;
+        setStatus(
+          prepared.resized ? "Uploading resized image… 0%" : "Uploading… 0%",
+          0
+        );
 
-            var url = getCanonicalURL(data, cloudName);
+        const data = await uploadFile({
+          file: prepared.file,
+          cloudName,
+          uploadPreset,
+          folder,
+          onProgress: (percent) => {
+            if (run !== session) return;
 
-            handleInsert(url);
-            close();
-          });
-        })
-        .catch(function (error) {
-          if (cancelled || error.name === "AbortError") return;
-
-          setBusy(false);
-          clearStatus();
-          showError(
-            error instanceof UserError
-              ? error.message
-              : "The image could not be uploaded. Try again."
-          );
+            if (percent === null) {
+              setStatus("Uploading…", null);
+            } else {
+              setStatus(
+                percent >= 100 ? "Processing image…" : `Uploading… ${percent}%`,
+                percent
+              );
+            }
+          },
+          onRequest: (request) => {
+            if (run === session) activeRequest = request;
+          },
         });
+
+        if (run !== session) return;
+
+        handleInsert(canonicalUrl(data, cloudName));
+        close();
+      } catch (error) {
+        if (run !== session) return;
+
+        setBusy(false);
+        clearStatus();
+        showError(
+          error instanceof UploadError
+            ? error.message
+            : "The image could not be uploaded. Try again."
+        );
+      }
     }
 
     function handleFiles(files) {
-      if (!files || files.length === 0) return;
+      if (!files?.length) return;
 
       if (files.length > 1) {
         showError("Please choose one image at a time.");
         return;
       }
 
-      var file = files[0];
+      const file = files[0];
 
-      if (!isAcceptedImage(file)) {
+      if (!isAccepted(file)) {
         showError(
           "That file type is not supported. Choose a JPG, PNG, WebP, AVIF, HEIC, or HEIF image."
         );
@@ -894,200 +675,111 @@
       startUpload(file);
     }
 
-    function buildModal() {
-      var backdrop = element("div", { className: "clupload-backdrop" });
-      var dialog = element("div", {
-        className: "clupload-dialog",
-        role: "dialog",
-        "aria-modal": "true",
-        "aria-labelledby": "clupload-title",
-        "aria-describedby": "clupload-desc",
-        tabindex: "-1",
-      });
-      var header = element("div", { className: "clupload-header" });
-      var title = element("h2", {
-        id: "clupload-title",
-        className: "clupload-title",
-        textContent: "Upload image",
-      });
-      var closeButton = element("button", {
-        type: "button",
-        className: "clupload-close",
-        "aria-label": "Close upload dialog",
-        textContent: "×",
-      });
-      var description = element("p", {
-        id: "clupload-desc",
-        className: "clupload-description",
-        textContent:
-          "Upload an image to Cloudinary. JPG, PNG, WebP, AVIF, HEIC, or HEIF up to 10 MB.",
-      });
-      var dropzone = element(
-        "div",
-        {
-          className: "clupload-dropzone",
-          role: "button",
-          tabindex: "0",
-          "aria-describedby": "clupload-hint",
-        },
-        [
-          element("div", {
-            className: "clupload-drop-icon",
-            "aria-hidden": "true",
-            textContent: "↑",
-          }),
-          element("p", {
-            className: "clupload-drop-title",
-            textContent: "Drag and drop an image here",
-          }),
-          element(
-            "p",
-            {
-              id: "clupload-hint",
-              className: "clupload-hint",
-            },
-            [
-              "or ",
-              element("span", {
-                className: "clupload-link",
-                textContent: "browse files",
-              }),
-            ]
-          ),
-        ]
-      );
-      var input = element("input", {
-        className: "clupload-input",
-        type: "file",
-        accept: EXTENSIONS.map(function (extension) {
-          return "." + extension;
-        })
-          .concat(Object.keys(ALLOWED_TYPES))
-          .join(","),
-        hidden: true,
-      });
-      var status = element(
-        "div",
-        {
-          className: "clupload-status",
-          role: "status",
-          "aria-live": "polite",
-          hidden: true,
-        },
-        [
-          element(
-            "div",
-            {
-              className: "clupload-progress",
-              role: "progressbar",
-              "aria-valuemin": "0",
-              "aria-valuemax": "100",
-            },
-            element("div", { className: "clupload-progress-bar" })
-          ),
-          element("p", { className: "clupload-status-text" }),
-        ]
-      );
-      var error = element("p", {
-        className: "clupload-error",
-        role: "alert",
-        tabindex: "-1",
-        hidden: true,
-      });
-      var footer = element("div", { className: "clupload-footer" });
-      var cancelButton = element("button", {
-        type: "button",
-        className: "clupload-button clupload-cancel",
-        textContent: "Close",
-      });
-
-      header.append(title, closeButton);
-      footer.append(cancelButton);
-      dialog.append(
-        header,
-        description,
-        dropzone,
-        input,
-        status,
-        error,
-        footer
-      );
-      backdrop.append(dialog);
+    function bindDialog() {
+      const { dialog, closeButton, cancelButton, dropzone, input } = ui;
 
       closeButton.addEventListener("click", close);
       cancelButton.addEventListener("click", close);
-      backdrop.addEventListener("click", function (event) {
-        if (event.target === backdrop) close();
-      });
-      backdrop.addEventListener("dragover", function (event) {
+
+      dialog.addEventListener("cancel", (event) => {
         event.preventDefault();
-      });
-      backdrop.addEventListener("drop", function (event) {
-        event.preventDefault();
+        close();
       });
 
-      dropzone.addEventListener("click", function () {
+      dialog.addEventListener("close", () => {
+        if (ui?.dialog === dialog) close();
+      });
+
+      dialog.addEventListener("click", (event) => {
+        if (event.target === dialog) close();
+      });
+
+      dialog.addEventListener("dragover", (event) => event.preventDefault());
+      dialog.addEventListener("drop", (event) => event.preventDefault());
+
+      dropzone.addEventListener("click", () => {
         if (!busy) input.click();
       });
-      dropzone.addEventListener("keydown", function (event) {
+
+      dropzone.addEventListener("keydown", (event) => {
         if ((event.key === "Enter" || event.key === " ") && !busy) {
           event.preventDefault();
           input.click();
         }
       });
-      dropzone.addEventListener("dragenter", function (event) {
+
+      dropzone.addEventListener("dragenter", (event) => {
         event.preventDefault();
         event.stopPropagation();
         dropzone.classList.add("is-dragover");
       });
-      dropzone.addEventListener("dragover", function (event) {
+
+      dropzone.addEventListener("dragover", (event) => {
         event.preventDefault();
         event.stopPropagation();
         dropzone.classList.add("is-dragover");
       });
-      dropzone.addEventListener("dragleave", function (event) {
+
+      dropzone.addEventListener("dragleave", (event) => {
         if (!dropzone.contains(event.relatedTarget)) {
           dropzone.classList.remove("is-dragover");
         }
       });
-      dropzone.addEventListener("drop", function (event) {
+
+      dropzone.addEventListener("drop", (event) => {
         event.preventDefault();
         event.stopPropagation();
         dropzone.classList.remove("is-dragover");
-        handleFiles(event.dataTransfer && event.dataTransfer.files);
+        handleFiles(event.dataTransfer?.files);
       });
-      input.addEventListener("change", function () {
+
+      input.addEventListener("change", () => {
         handleFiles(input.files);
         input.value = "";
       });
+    }
 
-      return backdrop;
+    function show({ allowMultiple } = {}) {
+      if (ui) close();
+
+      if (allowMultiple) {
+        console.warn("cloudinary-upload: multiple uploads are not supported.");
+      }
+
+      session += 1;
+      busy = false;
+      previousFocus = document.activeElement;
+      previousOverflow = document.body.style.overflow;
+      ui = buildDialog();
+      bindDialog();
+      document.body.append(ui.dialog);
+      document.body.style.overflow = "hidden";
+
+      try {
+        ui.dialog.showModal();
+        ui.dialog.focus();
+      } catch (error) {
+        close();
+        throw error;
+      }
     }
 
     return {
-      show: function () {
-        if (modal) close();
-
-        cancelled = false;
-        previousFocus = document.activeElement;
-        previousOverflow = document.body.style.overflow;
-        document.body.style.overflow = "hidden";
-        modal = buildModal();
-        document.body.append(modal);
-        document.addEventListener("keydown", onKeyDown);
-        modal.querySelector(".clupload-dialog").focus();
-      },
+      show,
       hide: close,
-      enableStandalone: function () {
-        return false;
-      },
+      enableStandalone: () => false,
     };
   }
 
-  if (window.CMS && typeof window.CMS.registerMediaLibrary === "function") {
-    window.CMS.registerMediaLibrary({
-      name: MEDIA_LIBRARY_NAME,
-      init: createMediaLibrary,
-    });
+  if (!window.CMS?.registerMediaLibrary) {
+    console.error(
+      "cloudinary-upload: CMS.registerMediaLibrary is unavailable. Check the Decap CMS script."
+    );
+    return;
   }
+
+  window.CMS.registerMediaLibrary({
+    name: LIBRARY_NAME,
+    init: createMediaLibrary,
+  });
 })();
