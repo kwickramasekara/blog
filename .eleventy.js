@@ -133,10 +133,7 @@ module.exports = function (eleventyConfig) {
           img.setAttribute("class", "with-placeholder");
           img.setAttribute("width", metadata.width);
           img.setAttribute("height", metadata.height);
-          img.setAttribute(
-            "src",
-            modifyImageURL(src, metadata.width, metadata.height),
-          );
+          img.setAttribute("src", modifyImageURL(src));
           img.setAttribute(
             "style",
             `aspect-ratio: ${
@@ -151,10 +148,12 @@ module.exports = function (eleventyConfig) {
       // Wait for all image processing tasks to complete
       await Promise.all(imagePromises);
 
-      // Turn body images with a Markdown title into the same
-      // image-plus-caption layout used by the post hero.
+      // Wrap standalone body images with a title in figure/figcaption. The
+      // title is also the alt text because the CMS block has no alt field.
       contentImages.forEach((img) => {
-        const caption = img.getAttribute("title")?.trim();
+        const caption = img.getAttribute("title")?.trim() || "";
+
+        img.setAttribute("alt", caption);
 
         if (!caption || img.closest("figure")) {
           return;

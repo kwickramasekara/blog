@@ -5,13 +5,11 @@ local_backend: true
 publish_mode: simple
 site_url: https://blog.keithw.me
 media_library:
-  name: cloudinary
-  use_transformations: false
+  name: cloudinary-upload
   config:
     cloud_name: ylsrp85w
-    api_key: "877774134499476"
-    folder:
-      path: blog
+    upload_preset: blog_unsigned
+    folder: blog
 collections:
   - name: "posts" # Used in routes, e.g., /admin/collections/blog
     label: "Posts" # Used in the UI
@@ -43,6 +41,7 @@ collections:
           - label: "Image"
             name: "image"
             widget: "image"
+            required: false
             choose_url: false
             media_library:
               allow_multiple: false

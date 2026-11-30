@@ -5,10 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script src="https://identity.netlify.com/v1/netlify-identity-widget.js"></script>
     <title>Content Manager - Blog</title>
+    <link rel="stylesheet" href="/admin/cloudinary-upload.css" />
   </head>
   <body>
     <!-- Include the script that builds the page and powers Decap CMS -->
     <script src="https://unpkg.com/decap-cms@^3.1.11/dist/decap-cms.js"></script>
+    <!-- Register the upload-only media library before Decap loads config.yml. -->
+    <script src="/admin/cloudinary-upload.js"></script>
     <script>
       CMS.registerPreviewStyle("/admin/preview.css");
       CMS.registerRemarkPlugin({
@@ -24,12 +27,8 @@
             label: "Image",
             name: "image",
             widget: "image",
+            choose_url: false,
             media_library: { allow_multiple: false },
-          },
-          {
-            label: "Alt Text",
-            name: "alt",
-            hint: "Describe the image for screen readers.",
           },
           {
             label: "Title",
@@ -37,26 +36,26 @@
             hint: "Shown under the image as the caption.",
           },
         ],
-        pattern: /^!\[([^\]]*)\]\((.*?)(\s"([^"]*)")?\)/,
+        // Alt text is derived from the title during the build.
+        pattern: /^!\[[^\]]*\]\((.*?)(\s"([^"]*)")?\)/,
         fromBlock: (match) =>
           match && {
-            image: match[2],
-            alt: match[1],
-            title: match[4],
+            image: match[1],
+            title: match[3],
           },
-        toBlock: ({ alt, image, title }) => {
+        toBlock: ({ image, title }) => {
           const caption = title?.trim();
-          return `![${alt || ""}](${image || ""}${
+          return `![](${image || ""}${
             caption ? ` "${caption.replace(/"/g, '\\"')}"` : ""
           })`;
         },
-        toPreview: ({ alt, image, title }, getAsset, fields) => {
+        toPreview: ({ image, title }, getAsset, fields) => {
           const imageField = fields?.find(
             (field) => field.get("widget") === "image"
           );
           const src = getAsset(image, imageField);
           const caption = title?.trim();
-          const img = h("img", { src: src || "", alt: alt || "" });
+          const img = h("img", { src: src || "", alt: caption || "" });
 
           return caption
             ? h("figure", {}, img, h("figcaption", {}, caption))
