@@ -65,9 +65,8 @@
 
       const PostPreview = ({ entry, widgetFor, getAsset }) => {
         const title = entry.getIn(["data", "title"]);
-        const cover = entry.getIn(["data", "shareCardImage"]);
-        const coverImage = cover && cover.get ? cover.get("image") : cover;
-        const coverTitle = cover && cover.get ? cover.get("title") : null;
+        const coverImage = entry.getIn(["data", "cover"]);
+        const coverTitle = entry.getIn(["data", "coverTitle"]);
         const coverImageSrc = coverImage ? getAsset(coverImage) : null;
 
         return h(

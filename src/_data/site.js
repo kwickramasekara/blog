@@ -8,6 +8,7 @@ module.exports = {
   url: "https://blog.keithw.me",
   authorImage:
     "https://res.cloudinary.com/ylsrp85w/image/upload/v1795829104/blog/1c37c98d-f2e0-4419-9f0f-814804781e71.jpg",
-  defaultShareCardImage:
+  // Social meta fallback for posts without a cover.
+  defaultSocialImage:
     "https://res.cloudinary.com/ylsrp85w/image/upload/v1795829167/blog/cb95fbc2-43e5-43b5-98b9-7b71edde8fc1.jpg",
 };
