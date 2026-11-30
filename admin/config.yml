@@ -41,6 +41,7 @@ collections:
           - label: "Image"
             name: "image"
             widget: "image"
+            required: false
             choose_url: false
             media_library:
               allow_multiple: false
