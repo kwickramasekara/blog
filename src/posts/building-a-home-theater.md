@@ -1,19 +1,17 @@
 ---
 title: Building a home theater on a budget
-date: 2018-11-24T23:52:24.1Z
+date: 2018-11-24T23:52:24.100Z
 tags: lifestyle
 ---
-
 Theres a lot to consider when you are building a home theater for the first time. It can be kind of overwhelming let alone trying to do everything confined to a certain budget. So I have compiled most of the basic details necessary and what I used to build my small entertainment space as a guide to help anyone that may find useful.
 
 ## Screen
 
-This is something that most people would be on the fence about - whether to go with a projector or a TV. Theres lots of pros and cos between the two but to keep things simple, I would say if you have a big enough space where you can control the light(pitch black room is ideal) go for a projector. Otherwise, go for a TV. 4K projectors are still quite expensive and most don't have the latest tech like HDR or Dolby Vision. But a decent 1080p projector would give you an immersive feel if you have space for more than 100" of screen real estate. TVs of course are cheaper and you can get latest tech on a decently priced TV.
+This is something that most people would be on the fence about - whether to go with a projector or a TV. Theres lots of pros and cos between the two but to keep things simple, I would say if you have a big enough space where you can control the light(pitch black room is ideal) go for a projector. Otherwise, go for a TV. 4K projectors are still quite expensive and most don't have the latest tech like HDR or Dolby Vision. But a decent 1080p projector would give you an immersive feel if you have space for more than 100" of screen real estate. TVs of course are cheaper and you can get latest tech on a decently priced TV. 
 
 **Recommendation:**
 
 - Projector - [Optoma HD243X](https://www.amazon.com/Optoma-HD143X-Lumens-Theater-Projector/dp/B07QHQ8HVX/)
-
 - TV - [TCL 6 Series](https://www.amazon.com/TCL-Class-Dolby-Vision-Smart/dp/B07V4TC9V8/r)
 
 ## Audio - Speakers
