@@ -7,12 +7,7 @@
 
 const EleventyFetch = require("@11ty/eleventy-fetch");
 
-const UPLOADCARE_HOST = "ucarecdn.com";
-const UPLOADCARE_CUSTOM_HOST_PATTERN = /\.ucarecd\.net$/i;
 const CLOUDINARY_HOST = "res.cloudinary.com";
-
-const UPLOADCARE_LQIP_URL = "/preview/-/format/jpeg/-/resize/24x/-/blur/24/";
-const UPLOADCARE_METADATA_URL = "/resize/1280x/-/json/";
 
 const CLOUDINARY_DISPLAY_TRANSFORM = "c_limit,w_1280,h_1280/f_auto/q_auto";
 const CLOUDINARY_LQIP_TRANSFORM = "w_24,e_blur:500,q_50,f_jpg,fl_strip_profile";
@@ -33,14 +28,6 @@ const fetchOptions = {
  */
 const fetch = async (url, type = "buffer") =>
   EleventyFetch(url, { ...fetchOptions, type });
-
-/**
- * Returns true when the hostname belongs to Uploadcare (including custom CDN domains)
- * @param {string} host - hostname from a URL
- * @returns {boolean} - whether the host is an Uploadcare host
- */
-const isUploadcareHost = (host) =>
-  host === UPLOADCARE_HOST || UPLOADCARE_CUSTOM_HOST_PATTERN.test(host);
 
 /**
  * Parses a Cloudinary delivery URL into its components
@@ -151,25 +138,6 @@ const getCloudinaryURL = function (imageURL, transformation) {
 };
 
 /**
- * Returns JSON metadata for an image hosted on Uploadcare
- * @param {string} uuid - Uploadcare UUID for the image
- * @returns {Promise<object>} - JSON metadata object
- */
-const getJSONdata = async (uuid) =>
-  fetch(
-    `https://${UPLOADCARE_HOST}/${uuid}/-${UPLOADCARE_METADATA_URL}`,
-    "json"
-  );
-
-/**
- * Returns LQIP (Low Quality Image Placeholder) for an image hosted on Uploadcare
- * @param {string} uuid - Uploadcare UUID for the image
- * @returns {Promise<Buffer>} - Low quality image as a buffer
- */
-const getLQIP = async (uuid) =>
-  fetch(`https://${UPLOADCARE_HOST}/${uuid}/-${UPLOADCARE_LQIP_URL}`);
-
-/**
  * Returns LQIP (Low Quality Image Placeholder) and other metadata (width, height, etc)
  * for an image hosted on Cloudinary
  * @param {string} imageURL - any valid Cloudinary image URL
@@ -208,7 +176,7 @@ const getCloudinaryMetadata = async function (imageURL) {
 
 /**
  * Returns LQIP (Low Quality Image Placeholder) and other metadata (width, height, etc)
- * for an image hosted on Uploadcare or Cloudinary
+ * for an image hosted on Cloudinary
  * @param {string} imageURL - any valid image URL
  * @returns {Promise<object|null>} - metadata object
  */
@@ -223,20 +191,6 @@ const getImageMetadata = async function (imageURL) {
     return null;
   }
 
-  if (isUploadcareHost(URLObj.host)) {
-    const uuid = URLObj.pathname.split("/")[1];
-
-    if (!uuid) return null;
-
-    const json = await getJSONdata(uuid);
-    const lqip = await getLQIP(uuid);
-
-    return {
-      ...json,
-      lqip: lqip.toString("base64"),
-    };
-  }
-
   if (URLObj.host === CLOUDINARY_HOST) {
     return getCloudinaryMetadata(imageURL);
   }
@@ -245,28 +199,15 @@ const getImageMetadata = async function (imageURL) {
 };
 
 /**
- * Modify the image URL for display. Uploadcare portrait images need their
- * resize edge switched to the height, while Cloudinary handles both edges with
- * c_limit.
+ * Applies the display transformation to a Cloudinary URL. Other URLs are
+ * returned unchanged.
  * @param {string} imageURL - any valid image URL
- * @param {number} width - image width from metadata
- * @param {number} height - image height from metadata
  * @returns {string} - modified image URL
  */
-const modifyImageURL = function (imageURL, width, height) {
+const modifyImageURL = function (imageURL) {
   if (!imageURL) return imageURL;
 
-  if (parseCloudinaryURL(imageURL)) {
-    return getCloudinaryURL(imageURL, CLOUDINARY_DISPLAY_TRANSFORM);
-  }
-
-  if (width / height < 1) {
-    const regex = /\/resize\/(\d+)x\//; // Regular expression to match /resize/{width}x/
-
-    return imageURL?.replace(regex, "/resize/x$1/");
-  }
-
-  return imageURL;
+  return getCloudinaryURL(imageURL, CLOUDINARY_DISPLAY_TRANSFORM);
 };
 
 module.exports = {

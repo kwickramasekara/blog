@@ -133,10 +133,7 @@ module.exports = function (eleventyConfig) {
           img.setAttribute("class", "with-placeholder");
           img.setAttribute("width", metadata.width);
           img.setAttribute("height", metadata.height);
-          img.setAttribute(
-            "src",
-            modifyImageURL(src, metadata.width, metadata.height),
-          );
+          img.setAttribute("src", modifyImageURL(src));
           img.setAttribute(
             "style",
             `aspect-ratio: ${
