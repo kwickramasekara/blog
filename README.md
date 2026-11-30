@@ -48,14 +48,20 @@ The caption is rendered underneath the image with the same style as the hero ima
 
 #### Image hosting
 
-Images are hosted on [Cloudinary](https://cloudinary.com/) and managed through Decap CMS's built-in Cloudinary media library. Uploading or selecting an image from `/admin` opens Cloudinary's media library and requires a Cloudinary login; third-party cookie blocking can prevent the widget from working, so allow cookies for `cloudinary.com` if needed.
+Images are hosted on [Cloudinary](https://cloudinary.com/) and uploaded through a small, upload-only widget in Decap CMS. Choosing an image with the **Choose an image** button in the cover image field or the Markdown image block opens a drag-and-drop dialog and uploads directly with Cloudinary's unsigned upload API. There is no Cloudinary login, popup, or third-party cookie dependency.
 
-- The cloud name and API key are public and live in `admin/config.yml`. The API secret must stay in `.env`/`.env.local` and must never be committed or exposed in the browser.
-- `CLOUDINARY_UPLOAD_PRESET` is only needed for direct unsigned uploads. Decap's Cloudinary media library authenticates with the Cloudinary login instead of an upload preset.
-- Content stores canonical, transformation-free Cloudinary URLs. The build applies the display transformation (`c_limit,w_1280,h_1280/f_auto/q_auto`) to body and hero images, the share-card transformation (`c_fill,g_auto,w_1200,h_630/f_auto/q_auto`) to social images, and the author image transformation (`c_limit,w_240,h_240/f_auto/q_auto`). Crops or other transforms applied inside the Cloudinary media library are therefore not preserved in the stored URL; use the media library for asset selection, not for per-post transforms.
+- Browsing, selecting, or deleting existing Cloudinary assets from the CMS is not supported. The widget only uploads a new image and inserts its URL.
+- The cloud name, unsigned preset (`blog_unsigned`), and folder (`blog`) are public and live in `admin/config.yml`. No API key or secret is sent to the browser. The API secret stays in `.env`/`.env.local` and is only used by the one-off migration script.
+- Unsigned presets are public by design. Keep the preset restrictions in place: `allowed_formats` limited to the formats above, `asset_folder: blog`, `overwrite: false`, and `disallow_public_id: true`. Cloudinary's plan limits are the server-side backstop for file size.
+- The uploader accepts JPG, PNG, WebP, AVIF, HEIC, and HEIF. The `blog_unsigned` preset also restricts uploads to those formats. Keep the preset's `allowed_formats` and `admin/cloudinary-upload.js` in sync if you change them.
+- Raster images with a longest edge over 2048 px are downscaled once in the browser to 2048 px, preserving aspect ratio and EXIF orientation. Images at or below 2048 px are uploaded unchanged; they are not re-encoded just to reduce file size. Animated images are uploaded unchanged to preserve their animation.
+- Cloudinary upload presets do not support a per-preset byte-size limit, so the uploader checks the final file size against Cloudinary's 10 MB limit before uploading. Files that are still over 10 MB, including files at or below 2048 px, show a clear error and are not uploaded. There is no multi-pass compression loop.
+- HEIC/HEIF files can be uploaded unchanged when they are within the size limit. If an oversized HEIC/HEIF cannot be decoded by the browser, the uploader shows an error instead of uploading it. Safari can decode HEIC; most other browsers cannot.
+- Content stores canonical, transformation-free Cloudinary URLs. The build applies the display transformation (`c_limit,w_1280,h_1280/f_auto/q_auto`) to body and hero images, the share-card transformation (`c_fill,g_auto,w_1200,h_630/f_auto/q_auto`) to social images, and the author image transformation (`c_limit,w_240,h_240/f_auto/q_auto`).
 - A post's `shareCardImage` object supplies the hero and social image (`image`) and optional title (`title`). The title doubles as the image alt text (falling back to the post title when empty) and is shown as the hero caption. Posts without a cover image use `site.defaultShareCardImage` for social meta.
 - Metadata and 24 px blurred JPEG LQIPs are fetched at build time with `fl_getinfo` and Cloudinary transformations, then cached indefinitely by `@11ty/eleventy-fetch` in `node_modules/.cache/images`.
 - The Cloudinary Free plan allows 10 MB or 25 MP per image and 25 monthly credits. Images that exceed those limits must be downscaled before upload.
+- The standalone **Media** item is hidden from the CMS navigation; the uploader is only available from image fields.
 
 #### Migrating legacy Uploadcare images
 

@@ -5,10 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script src="https://identity.netlify.com/v1/netlify-identity-widget.js"></script>
     <title>Content Manager - Blog</title>
+    <link rel="stylesheet" href="/admin/cloudinary-upload.css" />
   </head>
   <body>
     <!-- Include the script that builds the page and powers Decap CMS -->
     <script src="https://unpkg.com/decap-cms@^3.1.11/dist/decap-cms.js"></script>
+    <!-- Register the upload-only media library before Decap loads config.yml. -->
+    <script src="/admin/cloudinary-upload.js"></script>
     <script>
       CMS.registerPreviewStyle("/admin/preview.css");
       CMS.registerRemarkPlugin({
@@ -24,6 +27,7 @@
             label: "Image",
             name: "image",
             widget: "image",
+            choose_url: false,
             media_library: { allow_multiple: false },
           },
           {
